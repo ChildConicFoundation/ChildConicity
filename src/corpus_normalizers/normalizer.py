@@ -1,8 +1,7 @@
 """Normalizes the corpora that have moved off their one-off scripts.
 
-Corpora move here one at a time, in alphabetical order. Bates, Bloom,
-Brent, Brown, HSLLD, Kuczaj, NewEngland, Post, Providence, and Sachs are
-covered. VanKleeck still uses its own module.
+The original eleven corpora are covered. Any other downloaded corpus is
+rejected until it moves here.
 """
 
 import os
@@ -25,6 +24,7 @@ SUPPORTED_CORPORA = (
     "Post",
     "Providence",
     "Sachs",
+    "VanKleeck",
 )
 
 _HEADER_AGE_CORPORA = (
@@ -59,6 +59,9 @@ def normalize(corpus_name, source_dir, target_dir):
         return
     if corpus_name == "NewEngland":
         _normalize_newengland(source_dir, target_dir)
+        return
+    if corpus_name == "VanKleeck":
+        _normalize_vankleeck(source_dir, target_dir)
         return
 
     supported = _supported_names(SUPPORTED_CORPORA)
@@ -458,5 +461,57 @@ def _normalize_newengland(source_dir, target_dir):
             age = _newengland_age(source_file)
             if age:
                 modify_cha_file(target_file, target_folder, age)
+
+            print(f"Copied and modified {source_file} to {target_file}")
+
+
+_VANKLEECK_AGE = re.compile(r"@ID:\s*eng\|VanKleeck\|CHI\|(\d+);(\d+)\.\|")
+_VANKLEECK_CHILD = re.compile(r"([a-zA-Z]+)(?:\d+[a-z]*)?\.cha")
+
+
+def _vankleeck_age(file_path):
+    try:
+        with open(file_path, "r", encoding="utf-8") as handle:
+            content = handle.read()
+    except FileNotFoundError:
+        return None
+
+    match = _VANKLEECK_AGE.search(content)
+    if match is None:
+        return None
+
+    years, months = match.groups()
+    return f"{years} years {months} months 0 days"
+
+
+def _normalize_vankleeck(source_dir, target_dir):
+    if not os.path.exists(target_dir):
+        os.makedirs(target_dir)
+
+    child_files = {}
+    for file_name in os.listdir(source_dir):
+        if not file_name.endswith(".cha"):
+            continue
+
+        match = _VANKLEECK_CHILD.match(file_name)
+        if match is None:
+            continue
+
+        child_name = match.group(1).lower()
+        child_files.setdefault(child_name, []).append(file_name)
+
+    for child_name, files in child_files.items():
+        child_dir = os.path.join(target_dir, child_name)
+        if not os.path.exists(child_dir):
+            os.makedirs(child_dir)
+
+        for file_name in files:
+            source_file = os.path.join(source_dir, file_name)
+            target_file = os.path.join(child_dir, file_name)
+            shutil.copy2(source_file, target_file)
+
+            age = _vankleeck_age(source_file)
+            if age:
+                modify_cha_file(target_file, child_name, age)
 
             print(f"Copied and modified {source_file} to {target_file}")

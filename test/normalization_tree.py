@@ -131,6 +131,16 @@ NORMALIZATION_TREE = {
             "fran.cha": _cha("Bohannon", age="2;08."),
         },
     },
+    "Braunwald": {
+        # One child (Laura): root sessions plus 0diary entries that reuse names.
+        "010510.cha": _cha("Braunwald", age="1;05.10"),
+        "020308a.cha": _par_only("Braunwald"),
+        "0diary": {
+            "010510.cha": _cha("Braunwald", age="01;05.10"),
+            "010301.cha": _cha("Braunwald", age="01;03.01"),
+        },
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

@@ -180,6 +180,11 @@ NORMALIZATION_TREE = {
             "57B.cha": _cha("Champaign", age="2;00."),
         },
     },
+    "Clark": {
+        "020223.cha": _cha("Clark", age="2;02.23"),
+        "020815a.cha": _cha("Clark", age="2;08.15"),
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -359,7 +364,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
                 transcripts.append(path)
         return transcripts
 
-    if corpus_name in {"Bliss", "Kuczaj", "Sachs", "VanKleeck"}:
+    if corpus_name in {"Bliss", "Clark", "Kuczaj", "Sachs", "VanKleeck"}:
         return sorted(path for path in source_dir.glob("*.cha") if path.is_file())
 
     return sorted(source_dir.rglob("*.cha"))

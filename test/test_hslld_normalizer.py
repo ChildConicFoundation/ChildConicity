@@ -82,3 +82,25 @@ def test_process_directory_groups_by_child_and_filters_non_target_files(tmp_path
     jambr1_content = (target_dir / "jam" / "jambr1.cha").read_text(encoding="utf-8")
     assert "@ChildName: jam" in jambr1_content
     assert "@ChildAge: 3 years 07 months 08 days" in jambr1_content
+
+
+def test_process_directory_keeps_both_copies_of_a_name_repeated_across_visits(tmp_path):
+    source_dir = tmp_path / "HSLLD"
+    target_dir = tmp_path / "out"
+
+    for visit, line in (("HV2", "*CHI: first ."), ("HV3", "*CHI: second .")):
+        tp_dir = source_dir / visit / "TP"
+        tp_dir.mkdir(parents=True)
+        (tp_dir / "jestp2.cha").write_text(
+            "@Languages: eng\n"
+            "@ID: eng|HSLLD|CHI|4;04.29|female|||Target_Child|||\n"
+            f"{line}\n",
+            encoding="utf-8",
+        )
+
+    process_directory(str(source_dir), str(target_dir))
+
+    names = sorted(path.name for path in (target_dir / "jes").iterdir())
+    assert names == ["HV2_jestp2.cha", "HV3_jestp2.cha"]
+    assert "first" in (target_dir / "jes" / "HV2_jestp2.cha").read_text(encoding="utf-8")
+    assert "second" in (target_dir / "jes" / "HV3_jestp2.cha").read_text(encoding="utf-8")

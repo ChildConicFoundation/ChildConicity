@@ -1,6 +1,7 @@
 import os
 import re
 import shutil
+from collections import Counter
 
 from src.corpus_normalizers.child_subdir_normalizer import modify_cha_file
 
@@ -44,6 +45,7 @@ def extract_child_name(file_path):
 def process_directory(source_dir, target_dir):
     os.makedirs(target_dir, exist_ok=True)
 
+    transcripts = []
     for root, _, files in os.walk(source_dir):
         for file_name in sorted(files):
             if not file_name.endswith(".cha"):
@@ -60,11 +62,22 @@ def process_directory(source_dir, target_dir):
                 print(f"Skipping non-normalizable file: {source_file}")
                 continue
 
-            target_subdir = os.path.join(target_dir, child_name)
-            os.makedirs(target_subdir, exist_ok=True)
+            transcripts.append((source_file, file_name, child_name, age))
 
-            target_file = os.path.join(target_subdir, file_name)
-            shutil.copy2(source_file, target_file)
-            modify_cha_file(target_file, child_name, age)
+    # The same file name can appear under two home visits; both copies are kept.
+    name_counts = Counter(file_name for _, file_name, _, _ in transcripts)
 
-            print(f"Copied and modified {source_file} to {target_file}")
+    for source_file, file_name, child_name, age in transcripts:
+        target_name = file_name
+        if name_counts[file_name] > 1:
+            visit = os.path.relpath(source_file, source_dir).split(os.sep)[0]
+            target_name = f"{visit}_{file_name}"
+
+        target_subdir = os.path.join(target_dir, child_name)
+        os.makedirs(target_subdir, exist_ok=True)
+
+        target_file = os.path.join(target_subdir, target_name)
+        shutil.copy2(source_file, target_file)
+        modify_cha_file(target_file, child_name, age)
+
+        print(f"Copied and modified {source_file} to {target_file}")

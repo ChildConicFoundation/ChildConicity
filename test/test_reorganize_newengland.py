@@ -159,12 +159,12 @@ def test_process_directory_adds_more_sessions_dated_by_their_age_folder(tmp_path
         "@Languages:\teng\n@ID:\teng|NewEngland|CHI|||||Target_Child|||\n",
         encoding="utf-8",
     )
-    unidentified = (
+    without_child_speaker = (
         "@Languages:\teng\n"
         "@ID:\teng|NewEngland|PAR0|||||Participant|||\n"
         "@ID:\teng|NewEngland|PAR1|||||Participant|||\n"
     )
-    (more_dir / "02a.cha").write_text(unidentified, encoding="utf-8")
+    (more_dir / "02a.cha").write_text(without_child_speaker, encoding="utf-8")
 
     process_directory(str(source_dir), str(target_dir))
 
@@ -178,6 +178,5 @@ def test_process_directory_adds_more_sessions_dated_by_their_age_folder(tmp_path
 
     assert (target_dir / "Target100" / "14_more_100.cha").exists()
 
-    unidentified_copy = target_dir / "unidentified_child" / "14_more_02a.cha"
-    assert unidentified_copy.read_text(encoding="utf-8") == unidentified
-    assert not (target_dir / "Target02" / "14_more_02a.cha").exists()
+    unstamped_copy = target_dir / "Target02" / "14_more_02a.cha"
+    assert unstamped_copy.read_text(encoding="utf-8") == without_child_speaker

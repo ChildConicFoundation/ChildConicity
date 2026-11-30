@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 
 MORE_SESSIONS_FOLDER = '00more'
-UNIDENTIFIED_CHILD_FOLDER = 'unidentified_child'
 
 def extract_age(file_path):
     with open(file_path, 'r', encoding='utf-8') as f:
@@ -104,25 +103,18 @@ def _process_more_sessions(more_dir, age_folder, target_dir):
             continue
 
         stem = os.path.splitext(file)[0]
-        source_file = os.path.join(more_dir, file)
-        target_name = f'{age_folder}_more_{stem}.cha'
-
-        if not _has_child_speaker(source_file):
-            # Left unstamped so age-based analysis skips them until the child's speaker is identified.
-            folder_path = os.path.join(target_dir, UNIDENTIFIED_CHILD_FOLDER)
-            os.makedirs(folder_path, exist_ok=True)
-            target_file = os.path.join(folder_path, target_name)
-            shutil.copy2(source_file, target_file)
-            print(f'Copied {source_file} to {target_file}')
-            continue
-
         target_num = int(re.match(r'\d+', stem).group())
         target_folder = f'Target{target_num:02d}'
         folder_path = os.path.join(target_dir, target_folder)
         os.makedirs(folder_path, exist_ok=True)
-        target_file = os.path.join(folder_path, target_name)
+
+        source_file = os.path.join(more_dir, file)
+        target_file = os.path.join(folder_path, f'{age_folder}_more_{stem}.cha')
         shutil.copy2(source_file, target_file)
-        modify_cha_file(target_file, target_folder, age)
+
+        # Sessions without a CHI speaker stay unstamped, so age-based analysis skips them.
+        if _has_child_speaker(source_file):
+            modify_cha_file(target_file, target_folder, age)
         print(f'Copied and modified {source_file} to {target_file}')
 
 def main():

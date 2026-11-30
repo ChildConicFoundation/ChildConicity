@@ -1,35 +1,12 @@
-import os
-import shutil
-
-from src.corpus_normalizers.child_subdir_normalizer import (
-    extract_age as _extract_age,
-    modify_cha_file,
-)
+from src.corpus_normalizers.normalizer import normalize, read_age
 
 CHILD_NAME = "Abe"
 CORPUS_NAME = "Kuczaj"
 
 
 def extract_age(file_path):
-    return _extract_age(file_path, CORPUS_NAME)
+    return read_age(CORPUS_NAME, file_path)
 
 
 def process_directory(source_dir, target_dir):
-    os.makedirs(target_dir, exist_ok=True)
-
-    target_subdir = os.path.join(target_dir, CHILD_NAME)
-    os.makedirs(target_subdir, exist_ok=True)
-
-    for file_name in sorted(os.listdir(source_dir)):
-        if not file_name.endswith(".cha"):
-            continue
-
-        source_file = os.path.join(source_dir, file_name)
-        target_file = os.path.join(target_subdir, file_name)
-        shutil.copy2(source_file, target_file)
-
-        age = extract_age(source_file)
-        if age:
-            modify_cha_file(target_file, CHILD_NAME, age)
-
-        print(f"Copied and modified {source_file} to {target_file}")
+    normalize(CORPUS_NAME, source_dir, target_dir)

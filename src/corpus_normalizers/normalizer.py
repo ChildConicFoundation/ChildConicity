@@ -1,7 +1,7 @@
 """Normalizes the corpora that have moved off their one-off scripts.
 
 Corpora move here one at a time, in alphabetical order. Bates, Bloom,
-Brent, Brown, and HSLLD are covered. The others still use their own modules.
+Brent, Brown, HSLLD, and Kuczaj are covered. The others still use their own modules.
 """
 
 import os
@@ -13,9 +13,9 @@ from src.corpus_normalizers.child_subdir_normalizer import (
     modify_cha_file,
 )
 
-SUPPORTED_CORPORA = ("Bates", "Bloom", "Brent", "Brown", "HSLLD")
+SUPPORTED_CORPORA = ("Bates", "Bloom", "Brent", "Brown", "HSLLD", "Kuczaj")
 
-_HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown")
+_HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown", "Kuczaj")
 
 _BATES_SESSION_SUFFIX = re.compile(r"(28$|st$|_.*$)")
 
@@ -33,6 +33,9 @@ def normalize(corpus_name, source_dir, target_dir):
         return
     if corpus_name == "HSLLD":
         _normalize_hslld(source_dir, target_dir)
+        return
+    if corpus_name == "Kuczaj":
+        _normalize_kuczaj(source_dir, target_dir)
         return
 
     supported = _supported_names(SUPPORTED_CORPORA)
@@ -359,3 +362,27 @@ def _normalize_hslld(source_dir, target_dir):
             modify_cha_file(target_file, name, age)
 
             print(f"Copied and modified {source_file} to {target_file}")
+
+
+_KUCZAJ_CHILD = "Abe"
+
+
+def _normalize_kuczaj(source_dir, target_dir):
+    os.makedirs(target_dir, exist_ok=True)
+
+    target_subdir = os.path.join(target_dir, _KUCZAJ_CHILD)
+    os.makedirs(target_subdir, exist_ok=True)
+
+    for file_name in sorted(os.listdir(source_dir)):
+        if not file_name.endswith(".cha"):
+            continue
+
+        source_file = os.path.join(source_dir, file_name)
+        target_file = os.path.join(target_subdir, file_name)
+        shutil.copy2(source_file, target_file)
+
+        age = read_age("Kuczaj", source_file)
+        if age:
+            modify_cha_file(target_file, _KUCZAJ_CHILD, age)
+
+        print(f"Copied and modified {source_file} to {target_file}")

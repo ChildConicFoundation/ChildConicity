@@ -1,7 +1,7 @@
-"""Normalization engine.
+"""Normalizes the corpora that have moved off their one-off scripts.
 
 Corpora move here one at a time, in alphabetical order. Bates and Bloom
-are implemented; the other normalizers still own their own pipelines.
+are covered. The others still use their own modules.
 """
 
 import os
@@ -9,41 +9,48 @@ import re
 import shutil
 
 from src.corpus_normalizers.child_subdir_normalizer import (
-    extract_age as extract_child_subdir_age,
+    extract_age as _age_from_id,
     modify_cha_file,
 )
 
 SUPPORTED_CORPORA = ("Bates", "Bloom")
 
-_BATES_SUFFIX = re.compile(r"(28$|st$|_.*$)")
+_BATES_SESSION_SUFFIX = re.compile(r"(28$|st$|_.*$)")
 
 
-def normalize_corpus(corpus_name, source_dir, target_dir):
-    """Normalizes one corpus that has already moved into the engine."""
+def normalize(corpus_name, source_dir, target_dir):
+    """Copies one corpus into the normalized layout and stamps each transcript."""
     if corpus_name == "Bates":
-        _process_bates(source_dir, target_dir)
+        _normalize_bates(source_dir, target_dir)
         return
     if corpus_name == "Bloom":
-        _process_bloom(source_dir, target_dir)
+        _normalize_child_folders(source_dir, target_dir, corpus_name)
         return
 
+    supported = " and ".join(SUPPORTED_CORPORA)
     raise ValueError(
         f"Unsupported corpus {corpus_name!r}. "
-        "The engine currently normalizes only Bates and Bloom."
+        f"Only {supported} can be normalized so far."
     )
 
 
-def bates_child_name(stem):
-    """Strips a Bates session suffix and capitalizes the child name."""
-    base = _BATES_SUFFIX.sub("", stem).strip()
+def child_name(corpus_name, stem):
+    """Returns the child id encoded in a Bates filename."""
+    if corpus_name != "Bates":
+        raise ValueError(f"{corpus_name!r} does not take the child name from the filename.")
+
+    base = _BATES_SESSION_SUFFIX.sub("", stem).strip()
     return (base if base else stem).capitalize()
 
 
-def bates_extract_age(file_path):
-    return extract_child_subdir_age(file_path, "Bates")
+def read_age(corpus_name, file_path):
+    """Reads the target child's age from a transcript header."""
+    if corpus_name not in SUPPORTED_CORPORA:
+        raise ValueError(f"Unsupported corpus {corpus_name!r}.")
+    return _age_from_id(file_path, corpus_name)
 
 
-def _process_bates(source_dir, target_dir):
+def _normalize_bates(source_dir, target_dir):
     os.makedirs(target_dir, exist_ok=True)
 
     session_dirs = [
@@ -65,19 +72,15 @@ def _process_bates(source_dir, target_dir):
             target_file = os.path.join(tgt_session, file_name)
             shutil.copy2(source_file, target_file)
 
-            child_name = bates_child_name(os.path.splitext(file_name)[0])
-            age = bates_extract_age(source_file)
+            name = child_name("Bates", os.path.splitext(file_name)[0])
+            age = read_age("Bates", source_file)
             if age:
-                modify_cha_file(target_file, child_name, age)
+                modify_cha_file(target_file, name, age)
 
             print(f"Copied and modified {source_file} to {target_file}")
 
 
-def bloom_extract_age(file_path):
-    return extract_child_subdir_age(file_path, "Bloom")
-
-
-def _process_bloom(source_dir, target_dir):
+def _normalize_child_folders(source_dir, target_dir, corpus_name):
     if not os.path.exists(target_dir):
         os.makedirs(target_dir)
 
@@ -101,7 +104,7 @@ def _process_bloom(source_dir, target_dir):
             target_file = os.path.join(target_subdir, file_name)
             shutil.copy2(source_file, target_file)
 
-            age = bloom_extract_age(source_file)
+            age = read_age(corpus_name, source_file)
             if age:
                 modify_cha_file(target_file, subdir, age)
 

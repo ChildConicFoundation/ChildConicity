@@ -9,13 +9,13 @@ def extract_age(file_path):
     with open(file_path, 'r', encoding='utf-8') as f:
         content = f.read()
         # Search for the line containing the child age
-        match = re.search(r'@ID:\s*eng\|NewEngland\|CHI\|(\d+;\d+\.\d+)\|', content)
+        match = re.search(r'@ID:\s*eng\|NewEngland\|CHI\|(\d+;\d+\.\d*)\|', content)
         if match:
             age_str = match.group(1)
-            # Convert the 1;06.26 format to years, months, and days
+            # Convert the 1;06.26 or 2;08. format to years, months, and days
             years, rest = age_str.split(';')
             months, days = rest.split('.')
-            return f"{years} years {months} months {days} days"
+            return f"{years} years {months} months {days or '00'} days"
     return None
 
 def modify_cha_file(file_path, child_name, age):

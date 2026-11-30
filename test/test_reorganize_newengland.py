@@ -10,6 +10,12 @@ def test_extract_age():
     
     expected_age = "1 years 06 months 26 days"
     assert extract_age(test_file) == expected_age
+
+    # Case: Age without an explicit day
+    with open(test_file, 'w', encoding='utf-8') as f:
+        f.write("@ID: eng|NewEngland|CHI|2;08.|male|TD||Target_Child|||")
+
+    assert extract_age(test_file) == "2 years 08 months 00 days"
     
     # Case 2: File without an age
     test_content = "@ID: eng|NewEngland|CHI||male|TD||Target_Child|||"

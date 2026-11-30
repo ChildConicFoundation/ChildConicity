@@ -138,4 +138,46 @@ def test_process_directory():
                     os.remove(os.path.join(root, file))
                 for dir in dirs:
                     os.rmdir(os.path.join(root, dir))
-            os.rmdir(source_dir) 
+            os.rmdir(source_dir)
+
+
+def test_process_directory_adds_more_sessions_dated_by_their_age_folder(tmp_path):
+    source_dir = tmp_path / "NewEngland"
+    target_dir = tmp_path / "out"
+    more_dir = source_dir / "14" / "00more"
+    more_dir.mkdir(parents=True)
+
+    (source_dir / "14" / "07.cha").write_text(
+        "@Languages:\teng\n@ID:\teng|NewEngland|CHI|1;02.05|female|TD||Target_Child|||\n",
+        encoding="utf-8",
+    )
+    (more_dir / "07.cha").write_text(
+        "@Languages:\teng\n@ID:\teng|NewEngland|CHI|||||Target_Child|||\n",
+        encoding="utf-8",
+    )
+    (more_dir / "100.cha").write_text(
+        "@Languages:\teng\n@ID:\teng|NewEngland|CHI|||||Target_Child|||\n",
+        encoding="utf-8",
+    )
+    unidentified = (
+        "@Languages:\teng\n"
+        "@ID:\teng|NewEngland|PAR0|||||Participant|||\n"
+        "@ID:\teng|NewEngland|PAR1|||||Participant|||\n"
+    )
+    (more_dir / "02a.cha").write_text(unidentified, encoding="utf-8")
+
+    process_directory(str(source_dir), str(target_dir))
+
+    assert "@ChildAge: 1 years 02 months 05 days" in (
+        target_dir / "Target07" / "14.cha"
+    ).read_text(encoding="utf-8")
+
+    more_session = (target_dir / "Target07" / "14_more_07.cha").read_text(encoding="utf-8")
+    assert "@ChildName: Target07" in more_session
+    assert "@ChildAge: 1 years 02 months 00 days" in more_session
+
+    assert (target_dir / "Target100" / "14_more_100.cha").exists()
+
+    unidentified_copy = target_dir / "unidentified_child" / "14_more_02a.cha"
+    assert unidentified_copy.read_text(encoding="utf-8") == unidentified
+    assert not (target_dir / "Target02" / "14_more_02a.cha").exists()

@@ -7,6 +7,7 @@ def test_supported_corpora_so_far():
     assert SUPPORTED_CORPORA == (
         "ACAD",
         "Bates",
+        "Bernstein",
         "Bloom",
         "Brent",
         "Brown",
@@ -21,5 +22,5 @@ def test_supported_corpora_so_far():
 
 
 def test_normalize_rejects_a_corpus_that_has_not_moved(tmp_path):
-    with pytest.raises(ValueError, match="Bernstein"):
-        normalize("Bernstein", str(tmp_path), str(tmp_path / "out"))
+    with pytest.raises(ValueError, match="Bliss"):
+        normalize("Bliss", str(tmp_path), str(tmp_path / "out"))

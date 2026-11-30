@@ -84,6 +84,29 @@ NORMALIZATION_TREE = {
         },
         "orphan.cha": _cha("Bates", age="9;99.99"),
     },
+    "Bernstein": {
+        # Children play sessions and maternal interviews flatten into one child folder.
+        "Children": {
+            "Marie": {
+                "010600.cha": _cha("Bernstein", age="1;06."),
+                "010800.cha": _cha("Bernstein", age="1;08."),
+            },
+            "Amelia": {
+                # Mother-only transcript: keep it, leave it without age.
+                "011000.cha": _par_only("Bernstein"),
+            },
+        },
+        "Interview": {
+            "Marie": {
+                "marie1.cha": _cha("Bernstein", age="1;05."),
+                "marie2.cha": _cha("Bernstein", age="1;08."),
+            },
+            "Amelia": {
+                "amelia1.cha": _par_only("Bernstein"),
+            },
+        },
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Bloom": {
         "Peter": {
             "010908.cha": _cha("Bloom", age="1;09.08"),
@@ -240,6 +263,14 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
 
     if corpus_name == "Providence":
         return sorted((source_dir / "CHAT").rglob("*.cha"))
+
+    if corpus_name == "Bernstein":
+        transcripts = []
+        for section in ("Children", "Interview"):
+            section_dir = source_dir / section
+            if section_dir.is_dir():
+                transcripts.extend(sorted(section_dir.rglob("*.cha")))
+        return transcripts
 
     if corpus_name == "Bates":
         transcripts = []

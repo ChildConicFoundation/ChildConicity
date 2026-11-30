@@ -7,6 +7,7 @@ name to that module.
 from src.corpus_normalizers import (
     acad_normalizer,
     bates_normalizer,
+    bernstein_normalizer,
     bloom_normalizer,
     brent_normalizer,
     brown_normalizer,
@@ -22,6 +23,7 @@ from src.corpus_normalizers import (
 _NORMALIZERS = {
     "ACAD": acad_normalizer.process_directory,
     "Bates": bates_normalizer.process_directory,
+    "Bernstein": bernstein_normalizer.process_directory,
     "Bloom": bloom_normalizer.process_directory,
     "Brent": brent_normalizer.process_directory,
     "Brown": brown_normalizer.process_directory,

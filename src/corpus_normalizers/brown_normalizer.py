@@ -1,5 +1,7 @@
-from src.corpus_normalizers.child_subdir_normalizer import process_directory as _process
+from src.corpus_normalizers.normalizer import normalize
+
+CORPUS_NAME = "Brown"
 
 
 def process_directory(source_dir, target_dir):
-    _process(source_dir, target_dir, "Brown")
+    normalize(CORPUS_NAME, source_dir, target_dir)

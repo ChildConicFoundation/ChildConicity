@@ -1,7 +1,7 @@
 """Normalizes the corpora that have moved off their one-off scripts.
 
-Corpora move here one at a time, in alphabetical order. Bates, Bloom, and
-Brent are covered. The others still use their own modules.
+Corpora move here one at a time, in alphabetical order. Bates, Bloom,
+Brent, and Brown are covered. The others still use their own modules.
 """
 
 import os
@@ -13,9 +13,9 @@ from src.corpus_normalizers.child_subdir_normalizer import (
     modify_cha_file,
 )
 
-SUPPORTED_CORPORA = ("Bates", "Bloom", "Brent")
+SUPPORTED_CORPORA = ("Bates", "Bloom", "Brent", "Brown")
 
-_HEADER_AGE_CORPORA = ("Bates", "Bloom")
+_HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown")
 
 _BATES_SESSION_SUFFIX = re.compile(r"(28$|st$|_.*$)")
 
@@ -25,7 +25,7 @@ def normalize(corpus_name, source_dir, target_dir):
     if corpus_name == "Bates":
         _normalize_bates(source_dir, target_dir)
         return
-    if corpus_name == "Bloom":
+    if corpus_name in ("Bloom", "Brown"):
         _normalize_child_folders(source_dir, target_dir, corpus_name)
         return
     if corpus_name == "Brent":

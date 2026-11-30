@@ -61,6 +61,18 @@ def _hslld_target(age="3;07.08"):
 
 # Nested dict: directories are dicts, files are strings (file contents).
 NORMALIZATION_TREE = {
+    "ACAD": {
+        # Child-id folders, same layout as the download (1/, 55/, ...).
+        "1": {
+            "1_3Y_2M_R1.cha": _cha("ACAD", age="3;02."),
+        },
+        "55": {
+            "55_4Y_3M_R2.cha": _cha("ACAD", age="4;03."),
+            "55_4Y_7M_R25.cha": _cha("ACAD", age="4;07."),
+            "55_4Y_7M_R32b.cha": _cha("ACAD", age="4;07."),
+        },
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Bates": {
         # Session folders are the real input; a root-level .cha must stay out.
         "Free20": {

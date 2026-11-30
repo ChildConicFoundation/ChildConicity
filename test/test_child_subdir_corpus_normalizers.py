@@ -1,3 +1,7 @@
+from src.corpus_normalizers.acad_normalizer import (
+    extract_age as acad_extract_age,
+    process_directory as acad_process_directory,
+)
 from src.corpus_normalizers.bloom_normalizer import (
     extract_age as bloom_extract_age,
     process_directory as bloom_process_directory,
@@ -36,10 +40,13 @@ def test_bloom_and_providence_read_the_age_for_their_corpus(tmp_path):
     )
     post = tmp_path / "post.cha"
     post.write_text("@ID:\teng|Post|CHI|3;00.01|male|||\n", encoding="utf-8")
+    acad = tmp_path / "acad.cha"
+    acad.write_text("@ID:\teng|ACAD|CHI|4;03.|female|||Target_Child|||\n", encoding="utf-8")
 
     assert bloom_extract_age(str(bloom)) == "2 years 03 months 00 days"
     assert providence_extract_age(str(providence)) == "1 years 11 months 09 days"
     assert post_extract_age(str(post)) == "3 years 00 months 01 days"
+    assert acad_extract_age(str(acad)) == "4 years 03 months 00 days"
 
 
 def test_age_is_read_when_the_child_id_lists_several_languages(tmp_path):
@@ -60,6 +67,18 @@ def test_shared_child_subdir_normalizers_copy_transcripts(tmp_path):
     assert "@ChildName: Peter" in bloom_copy
     assert "2 years" not in bloom_copy
     assert "1 years 06 months 02 days" in bloom_copy
+
+    source = tmp_path / "acad-source"
+    _write_child_file(source / "55", "ACAD")
+    (source / "55" / "child.cha").write_text(
+        "@Languages:\teng\n"
+        "@ID:\teng|ACAD|CHI|4;03.|female|||Target_Child|||\n",
+        encoding="utf-8",
+    )
+    acad_process_directory(str(source), str(tmp_path / "acad"))
+    acad_copy = (tmp_path / "acad" / "55" / "child.cha").read_text(encoding="utf-8")
+    assert "@ChildName: 55" in acad_copy
+    assert "@ChildAge: 4 years 03 months 00 days" in acad_copy
 
     source = tmp_path / "brown-source"
     _write_child_file(source / "Adam", "Brown")

@@ -107,6 +107,12 @@ NORMALIZATION_TREE = {
         },
         "0metadata.cdc": "not a transcript\n",
     },
+    "Bliss": {
+        # Flat download: one .cha per child, named by the child stem.
+        "noraimee.cha": _cha("Bliss", age="5;04."),
+        "norjusti.cha": _cha("Bliss", age="4;06."),
+        "0types.txt": "not a transcript\n",
+    },
     "Bloom": {
         "Peter": {
             "010908.cha": _cha("Bloom", age="1;09.08"),
@@ -287,7 +293,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
                 transcripts.append(path)
         return transcripts
 
-    if corpus_name in {"Kuczaj", "Sachs", "VanKleeck"}:
+    if corpus_name in {"Bliss", "Kuczaj", "Sachs", "VanKleeck"}:
         return sorted(path for path in source_dir.glob("*.cha") if path.is_file())
 
     return sorted(source_dir.rglob("*.cha"))

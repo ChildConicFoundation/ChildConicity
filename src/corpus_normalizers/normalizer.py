@@ -1,8 +1,8 @@
 """Normalizes the corpora that have moved off their one-off scripts.
 
 Corpora move here one at a time, in alphabetical order. Bates, Bloom,
-Brent, Brown, HSLLD, Kuczaj, NewEngland, Post, and Providence are covered.
-The others still use their own modules.
+Brent, Brown, HSLLD, Kuczaj, NewEngland, Post, Providence, and Sachs are
+covered. VanKleeck still uses its own module.
 """
 
 import os
@@ -24,9 +24,18 @@ SUPPORTED_CORPORA = (
     "NewEngland",
     "Post",
     "Providence",
+    "Sachs",
 )
 
-_HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown", "Kuczaj", "Post", "Providence")
+_HEADER_AGE_CORPORA = (
+    "Bates",
+    "Bloom",
+    "Brown",
+    "Kuczaj",
+    "Post",
+    "Providence",
+    "Sachs",
+)
 
 _BATES_SESSION_SUFFIX = re.compile(r"(28$|st$|_.*$)")
 
@@ -45,8 +54,8 @@ def normalize(corpus_name, source_dir, target_dir):
     if corpus_name == "HSLLD":
         _normalize_hslld(source_dir, target_dir)
         return
-    if corpus_name == "Kuczaj":
-        _normalize_kuczaj(source_dir, target_dir)
+    if corpus_name in ("Kuczaj", "Sachs"):
+        _normalize_flat_child(source_dir, target_dir, corpus_name)
         return
     if corpus_name == "NewEngland":
         _normalize_newengland(source_dir, target_dir)
@@ -378,13 +387,14 @@ def _normalize_hslld(source_dir, target_dir):
             print(f"Copied and modified {source_file} to {target_file}")
 
 
-_KUCZAJ_CHILD = "Abe"
+_FLAT_CHILD = {"Kuczaj": "Abe", "Sachs": "Naomi"}
 
 
-def _normalize_kuczaj(source_dir, target_dir):
+def _normalize_flat_child(source_dir, target_dir, corpus_name):
+    child = _FLAT_CHILD[corpus_name]
     os.makedirs(target_dir, exist_ok=True)
 
-    target_subdir = os.path.join(target_dir, _KUCZAJ_CHILD)
+    target_subdir = os.path.join(target_dir, child)
     os.makedirs(target_subdir, exist_ok=True)
 
     for file_name in sorted(os.listdir(source_dir)):
@@ -395,9 +405,9 @@ def _normalize_kuczaj(source_dir, target_dir):
         target_file = os.path.join(target_subdir, file_name)
         shutil.copy2(source_file, target_file)
 
-        age = read_age("Kuczaj", source_file)
+        age = read_age(corpus_name, source_file)
         if age:
-            modify_cha_file(target_file, _KUCZAJ_CHILD, age)
+            modify_cha_file(target_file, child, age)
 
         print(f"Copied and modified {source_file} to {target_file}")
 

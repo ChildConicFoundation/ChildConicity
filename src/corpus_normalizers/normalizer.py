@@ -1,8 +1,8 @@
 """Normalizes the corpora that have moved off their one-off scripts.
 
 Corpora move here one at a time, in alphabetical order. Bates, Bloom,
-Brent, Brown, HSLLD, Kuczaj, and NewEngland are covered. The others still
-use their own modules.
+Brent, Brown, HSLLD, Kuczaj, NewEngland, and Post are covered. The others
+still use their own modules.
 """
 
 import os
@@ -22,9 +22,10 @@ SUPPORTED_CORPORA = (
     "HSLLD",
     "Kuczaj",
     "NewEngland",
+    "Post",
 )
 
-_HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown", "Kuczaj")
+_HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown", "Kuczaj", "Post")
 
 _BATES_SESSION_SUFFIX = re.compile(r"(28$|st$|_.*$)")
 
@@ -34,7 +35,7 @@ def normalize(corpus_name, source_dir, target_dir):
     if corpus_name == "Bates":
         _normalize_bates(source_dir, target_dir)
         return
-    if corpus_name in ("Bloom", "Brown"):
+    if corpus_name in ("Bloom", "Brown", "Post"):
         _normalize_child_folders(source_dir, target_dir, corpus_name)
         return
     if corpus_name == "Brent":

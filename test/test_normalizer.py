@@ -12,9 +12,10 @@ def test_supported_corpora_so_far():
         "HSLLD",
         "Kuczaj",
         "NewEngland",
+        "Post",
     )
 
 
 def test_normalize_rejects_the_next_corpus(tmp_path):
-    with pytest.raises(ValueError, match="Post"):
-        normalize("Post", str(tmp_path), str(tmp_path / "out"))
+    with pytest.raises(ValueError, match="Providence"):
+        normalize("Providence", str(tmp_path), str(tmp_path / "out"))

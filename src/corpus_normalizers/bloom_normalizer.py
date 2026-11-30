@@ -1,14 +1,10 @@
-from src.corpus_normalizers.child_subdir_normalizer import (
-    extract_age as _extract_age,
-    process_directory as _process_directory,
+from src.corpus_normalizers.normalization_engine import (
+    bloom_extract_age as extract_age,
+    normalize_corpus,
 )
 
 CORPUS_NAME = "Bloom"
 
 
-def extract_age(file_path):
-    return _extract_age(file_path, CORPUS_NAME)
-
-
 def process_directory(source_dir, target_dir):
-    return _process_directory(source_dir, target_dir, CORPUS_NAME)
+    normalize_corpus(CORPUS_NAME, source_dir, target_dir)

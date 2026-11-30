@@ -11,7 +11,7 @@ def extract_age(file_path, corpus_name):
 
         # Accepts complete ages (1;06.26) or ages without an explicit day (2;01.)
         match = re.search(
-            rf"@ID:\s*eng\|{re.escape(corpus_name)}\|CHI\|(\d+);(\d+)\.(\d*)\|",
+            rf"@ID:\s*[^|\n]*\|{re.escape(corpus_name)}\|CHI\|(\d+);(\d+)\.(\d*)\|",
             content,
         )
         if match:

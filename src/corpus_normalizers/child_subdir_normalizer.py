@@ -75,3 +75,25 @@ def process_directory(source_dir, target_dir, corpus_name):
                 modify_cha_file(target_file, subdir, age)
 
             print(f"Copied and modified {source_file} to {target_file}")
+
+
+def process_single_child_directory(source_dir, target_dir, corpus_name, child_name):
+    """Processes flat .cha files that all belong to one child."""
+    os.makedirs(target_dir, exist_ok=True)
+
+    target_subdir = os.path.join(target_dir, child_name)
+    os.makedirs(target_subdir, exist_ok=True)
+
+    for file_name in sorted(os.listdir(source_dir)):
+        if not file_name.endswith(".cha"):
+            continue
+
+        source_file = os.path.join(source_dir, file_name)
+        target_file = os.path.join(target_subdir, file_name)
+        shutil.copy2(source_file, target_file)
+
+        age = extract_age(source_file, corpus_name)
+        if age:
+            modify_cha_file(target_file, child_name, age)
+
+        print(f"Copied and modified {source_file} to {target_file}")

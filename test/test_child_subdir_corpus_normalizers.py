@@ -6,6 +6,10 @@ from src.corpus_normalizers.bloom_normalizer import (
     extract_age as bloom_extract_age,
     process_directory as bloom_process_directory,
 )
+from src.corpus_normalizers.bohannon_normalizer import (
+    extract_age as bohannon_extract_age,
+    process_directory as bohannon_process_directory,
+)
 from src.corpus_normalizers.brown_normalizer import (
     process_directory as brown_process_directory,
 )
@@ -48,6 +52,13 @@ def test_bloom_and_providence_read_the_age_for_their_corpus(tmp_path):
     assert post_extract_age(str(post)) == "3 years 00 months 01 days"
     assert acad_extract_age(str(acad)) == "4 years 03 months 00 days"
 
+    bohannon = tmp_path / "bohannon.cha"
+    bohannon.write_text(
+        "@ID:\teng|Bohannon|CHI|3;00.|male|TD||Target_Child|||\n",
+        encoding="utf-8",
+    )
+    assert bohannon_extract_age(str(bohannon)) == "3 years 00 months 00 days"
+
 
 def test_age_is_read_when_the_child_id_lists_several_languages(tmp_path):
     providence = tmp_path / "providence.cha"
@@ -79,6 +90,20 @@ def test_shared_child_subdir_normalizers_copy_transcripts(tmp_path):
     acad_copy = (tmp_path / "acad" / "55" / "child.cha").read_text(encoding="utf-8")
     assert "@ChildName: 55" in acad_copy
     assert "@ChildAge: 4 years 03 months 00 days" in acad_copy
+
+    source = tmp_path / "bohannon-source"
+    _write_child_file(source / "Bax", "Bohannon")
+    (source / "Bax" / "child.cha").write_text(
+        "@Languages:\teng\n"
+        "@ID:\teng|Bohannon|CHI|3;00.|male|TD||Target_Child|||\n",
+        encoding="utf-8",
+    )
+    bohannon_process_directory(str(source), str(tmp_path / "bohannon"))
+    bohannon_copy = (tmp_path / "bohannon" / "Bax" / "child.cha").read_text(
+        encoding="utf-8"
+    )
+    assert "@ChildName: Bax" in bohannon_copy
+    assert "@ChildAge: 3 years 00 months 00 days" in bohannon_copy
 
     source = tmp_path / "brown-source"
     _write_child_file(source / "Adam", "Brown")

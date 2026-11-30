@@ -122,6 +122,15 @@ NORMALIZATION_TREE = {
             "011200.cha": _cha("Bloom", age="1;12.00"),
         },
     },
+    "Bohannon": {
+        "Bax": {
+            "russ.cha": _cha("Bohannon", age="3;00."),
+            "mich.cha": _cha("Bohannon", age="3;00."),
+        },
+        "Nat": {
+            "fran.cha": _cha("Bohannon", age="2;08."),
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

@@ -141,6 +141,31 @@ NORMALIZATION_TREE = {
         },
         "0metadata.cdc": "not a transcript\n",
     },
+    "CAPIL": {
+        "child": {
+            "21-66F_Artist.cha": (
+                "@UTF8\n@Begin\n@Languages:\teng\n"
+                "@Participants:\tSPK Speaker\n"
+                "@ID:\teng|CAPIL|SPK|5;06.|female||Multiple|Speaker|||\n"
+                "*SPK:\thello .\n@End\n"
+            ),
+            "21-66F_School.cha": (
+                "@UTF8\n@Begin\n@Languages:\teng\n"
+                "@Participants:\tSPK Speaker\n"
+                "@ID:\teng|CAPIL|SPK|5;06.|female||Multiple|Speaker|||\n"
+                "*SPK:\tschool .\n@End\n"
+            ),
+        },
+        "adult": {
+            "21-19F_Expos.cha": (
+                "@UTF8\n@Begin\n@Languages:\teng\n"
+                "@Participants:\tSPK Speaker\n"
+                "@ID:\teng|CAPIL|SPK|19;00.|female||Multiple|Speaker|||\n"
+                "*SPK:\tadult .\n@End\n"
+            ),
+        },
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -292,6 +317,14 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
     if corpus_name == "Bernstein":
         transcripts = []
         for section in ("Children", "Interview"):
+            section_dir = source_dir / section
+            if section_dir.is_dir():
+                transcripts.extend(sorted(section_dir.rglob("*.cha")))
+        return transcripts
+
+    if corpus_name == "CAPIL":
+        transcripts = []
+        for section in ("child", "adult"):
             section_dir = source_dir / section
             if section_dir.is_dir():
                 transcripts.extend(sorted(section_dir.rglob("*.cha")))

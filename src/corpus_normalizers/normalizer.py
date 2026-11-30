@@ -1,7 +1,7 @@
 """Normalizes the corpora that have moved off their one-off scripts.
 
 Corpora move here one at a time, in alphabetical order. Bates, Bloom,
-Brent, and Brown are covered. The others still use their own modules.
+Brent, Brown, and HSLLD are covered. The others still use their own modules.
 """
 
 import os
@@ -13,7 +13,7 @@ from src.corpus_normalizers.child_subdir_normalizer import (
     modify_cha_file,
 )
 
-SUPPORTED_CORPORA = ("Bates", "Bloom", "Brent", "Brown")
+SUPPORTED_CORPORA = ("Bates", "Bloom", "Brent", "Brown", "HSLLD")
 
 _HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown")
 
@@ -30,6 +30,9 @@ def normalize(corpus_name, source_dir, target_dir):
         return
     if corpus_name == "Brent":
         _normalize_brent(source_dir, target_dir)
+        return
+    if corpus_name == "HSLLD":
+        _normalize_hslld(source_dir, target_dir)
         return
 
     supported = _supported_names(SUPPORTED_CORPORA)
@@ -293,3 +296,66 @@ def _normalize_brent(source_dir, target_dir):
                 output_path = file_path
 
             _write_brent_file(file_path, output_path)
+
+
+_HSLLD_TARGET_CHILD = re.compile(
+    r"@ID:\s*eng\|HSLLD\|CHI\|(\d+);(\d+)\.(\d*)\|.*?\|Target_Child\|\|\|"
+)
+_HSLLD_CHILD_ID = re.compile(
+    r"^(.+?)(?:fuzz|act|br|er|et|lw|md|mt|re|tp)\d+[a-z]*(?:pt\d+)?$"
+)
+
+
+def _hslld_has_target_child(file_path):
+    with open(file_path, "r", encoding="utf-8") as handle:
+        content = handle.read()
+    return _HSLLD_TARGET_CHILD.search(content) is not None
+
+
+def _hslld_age(file_path):
+    with open(file_path, "r", encoding="utf-8") as handle:
+        content = handle.read()
+
+    match = _HSLLD_TARGET_CHILD.search(content)
+    if match is None:
+        return None
+
+    years, months, days = match.groups()
+    days = days if days else "0"
+    return f"{years} years {months} months {days.zfill(2)} days"
+
+
+def _hslld_child_name(file_path):
+    stem = os.path.splitext(os.path.basename(file_path))[0]
+    match = _HSLLD_CHILD_ID.match(stem)
+    if match is None:
+        return None
+    return match.group(1)
+
+
+def _normalize_hslld(source_dir, target_dir):
+    os.makedirs(target_dir, exist_ok=True)
+
+    for root, _, files in os.walk(source_dir):
+        for file_name in sorted(files):
+            if not file_name.endswith(".cha"):
+                continue
+
+            source_file = os.path.join(root, file_name)
+            if not _hslld_has_target_child(source_file):
+                print(f"Skipping file without target CHI: {source_file}")
+                continue
+
+            name = _hslld_child_name(source_file)
+            age = _hslld_age(source_file)
+            if name is None or age is None:
+                print(f"Skipping non-normalizable file: {source_file}")
+                continue
+
+            target_subdir = os.path.join(target_dir, name)
+            os.makedirs(target_subdir, exist_ok=True)
+            target_file = os.path.join(target_subdir, file_name)
+            shutil.copy2(source_file, target_file)
+            modify_cha_file(target_file, name, age)
+
+            print(f"Copied and modified {source_file} to {target_file}")

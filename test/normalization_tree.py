@@ -166,6 +166,20 @@ NORMALIZATION_TREE = {
         },
         "0metadata.cdc": "not a transcript\n",
     },
+    "Champaign": {
+        # Age folders (months + context). Child id is the file stem.
+        "21P": {
+            "57B.cha": _cha("Champaign", age="1;09."),
+            "08G.cha": _cha("Champaign", age=""),
+        },
+        "21X": {
+            "57B.cha": _cha("Champaign", age="1;09."),
+            "08G.cha": _cha("Champaign", age=""),
+        },
+        "24P": {
+            "57B.cha": _cha("Champaign", age="2;00."),
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

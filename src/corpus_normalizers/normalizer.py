@@ -1,7 +1,8 @@
 """Normalizes the corpora that have moved off their one-off scripts.
 
 Corpora move here one at a time, in alphabetical order. Bates, Bloom,
-Brent, Brown, HSLLD, and Kuczaj are covered. The others still use their own modules.
+Brent, Brown, HSLLD, Kuczaj, and NewEngland are covered. The others still
+use their own modules.
 """
 
 import os
@@ -13,7 +14,15 @@ from src.corpus_normalizers.child_subdir_normalizer import (
     modify_cha_file,
 )
 
-SUPPORTED_CORPORA = ("Bates", "Bloom", "Brent", "Brown", "HSLLD", "Kuczaj")
+SUPPORTED_CORPORA = (
+    "Bates",
+    "Bloom",
+    "Brent",
+    "Brown",
+    "HSLLD",
+    "Kuczaj",
+    "NewEngland",
+)
 
 _HEADER_AGE_CORPORA = ("Bates", "Bloom", "Brown", "Kuczaj")
 
@@ -36,6 +45,9 @@ def normalize(corpus_name, source_dir, target_dir):
         return
     if corpus_name == "Kuczaj":
         _normalize_kuczaj(source_dir, target_dir)
+        return
+    if corpus_name == "NewEngland":
+        _normalize_newengland(source_dir, target_dir)
         return
 
     supported = _supported_names(SUPPORTED_CORPORA)
@@ -386,3 +398,53 @@ def _normalize_kuczaj(source_dir, target_dir):
             modify_cha_file(target_file, _KUCZAJ_CHILD, age)
 
         print(f"Copied and modified {source_file} to {target_file}")
+
+
+_NEW_ENGLAND_AGE = re.compile(r"@ID:\s*eng\|NewEngland\|CHI\|(\d+;\d+\.\d+)\|")
+
+
+def _newengland_age(file_path):
+    with open(file_path, "r", encoding="utf-8") as handle:
+        content = handle.read()
+
+    match = _NEW_ENGLAND_AGE.search(content)
+    if match is None:
+        return None
+
+    years, rest = match.group(1).split(";")
+    months, days = rest.split(".")
+    return f"{years} years {months} months {days} days"
+
+
+def _normalize_newengland(source_dir, target_dir):
+    if not os.path.exists(target_dir):
+        os.makedirs(target_dir)
+
+    subdirs = [
+        entry
+        for entry in os.listdir(source_dir)
+        if os.path.isdir(os.path.join(source_dir, entry))
+    ]
+
+    for index in range(1, 100):
+        target_folder_path = os.path.join(target_dir, f"Target{index:02d}")
+        if not os.path.exists(target_folder_path):
+            os.makedirs(target_folder_path)
+
+    for subdir in subdirs:
+        subdir_path = os.path.join(source_dir, subdir)
+        for file_name in os.listdir(subdir_path):
+            if not file_name.endswith(".cha"):
+                continue
+
+            target_num = int(os.path.splitext(file_name)[0])
+            target_folder = f"Target{target_num:02d}"
+            source_file = os.path.join(subdir_path, file_name)
+            target_file = os.path.join(target_dir, target_folder, f"{subdir}.cha")
+            shutil.copy2(source_file, target_file)
+
+            age = _newengland_age(source_file)
+            if age:
+                modify_cha_file(target_file, target_folder, age)
+
+            print(f"Copied and modified {source_file} to {target_file}")

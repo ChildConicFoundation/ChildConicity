@@ -185,6 +185,22 @@ NORMALIZATION_TREE = {
         "020815a.cha": _cha("Clark", age="2;08.15"),
         "0types.txt": "not a transcript\n",
     },
+    "ComptonPater": {
+        "CHAT": {
+            "Trevor": {
+                "020504.cha": _cha("ComptonPater", age="2;05.04"),
+                "020412.cha": _cha("ComptonPater", age="2;04.12"),
+            },
+            "Julia": {
+                "010104.cha": _cha("ComptonPater", age="1;01.04"),
+            },
+        },
+        "Phon": {
+            "Trevor": {
+                "decoy.cha": _cha("ComptonPater", age="9;99.99"),
+            },
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -330,7 +346,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
     """``.cha`` files this corpus must keep. Traps and exclusions are intentional."""
     source_dir = Path(source_dir)
 
-    if corpus_name == "Providence":
+    if corpus_name in {"ComptonPater", "Providence"}:
         return sorted((source_dir / "CHAT").rglob("*.cha"))
 
     if corpus_name == "Bernstein":

@@ -256,6 +256,21 @@ NORMALIZATION_TREE = {
             },
         },
     },
+    "EHS": {
+        "14-mot": {
+            "1456.cha": _cha("EHS", age="1;02."),
+            "0758.cha": _cha("EHS", age=""),
+        },
+        "24-mot": {
+            "1456.cha": _cha("EHS", age="1;11.22"),
+        },
+        "pre-K-mot": {
+            "1456.cha": _cha("EHS", age="4;06."),
+        },
+        "nice-mean": {
+            "1456.cha": _cha("EHS", age=""),
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

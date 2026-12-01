@@ -241,6 +241,21 @@ NORMALIZATION_TREE = {
         "021004.cha": _cha("Demetras1", age="2;10.04"),
         "0types.txt": "not a transcript\n",
     },
+    "Demetras2": {
+        "Jimmy": {
+            "father": {
+                "020212.cha": _cha("Demetras2", age="2;02.12"),
+            },
+            "mother": {
+                "020212.cha": _cha("Demetras2", age=""),
+            },
+        },
+        "Tim": {
+            "father": {
+                "020130.cha": _cha("Demetras2", age="2;01.30"),
+            },
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

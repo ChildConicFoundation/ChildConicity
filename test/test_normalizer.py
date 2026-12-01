@@ -26,6 +26,7 @@ def test_supported_corpora_so_far():
         "Evans",
         "Feldman",
         "Garvey",
+        "Gathercole",
         "HSLLD",
         "Kuczaj",
         "NewEngland",
@@ -37,5 +38,5 @@ def test_supported_corpora_so_far():
 
 
 def test_normalize_rejects_a_corpus_that_has_not_moved(tmp_path):
-    with pytest.raises(ValueError, match="Gathercole"):
-        normalize("Gathercole", str(tmp_path), str(tmp_path / "out"))
+    with pytest.raises(ValueError, match="Gelman"):
+        normalize("Gelman", str(tmp_path), str(tmp_path / "out"))

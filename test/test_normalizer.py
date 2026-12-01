@@ -18,6 +18,7 @@ def test_supported_corpora_so_far():
         "Champaign",
         "Clark",
         "ComptonPater",
+        "Davis",
         "HSLLD",
         "Kuczaj",
         "NewEngland",
@@ -29,5 +30,5 @@ def test_supported_corpora_so_far():
 
 
 def test_normalize_rejects_a_corpus_that_has_not_moved(tmp_path):
-    with pytest.raises(ValueError, match="Davis"):
-        normalize("Davis", str(tmp_path), str(tmp_path / "out"))
+    with pytest.raises(ValueError, match="Davis-CDI"):
+        normalize("Davis-CDI", str(tmp_path), str(tmp_path / "out"))

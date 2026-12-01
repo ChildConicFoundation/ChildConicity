@@ -21,6 +21,9 @@ from src.corpus_normalizers.comptonpater_normalizer import (
     extract_age as comptonpater_extract_age,
     process_directory as comptonpater_process_directory,
 )
+from src.corpus_normalizers.davis_normalizer import (
+    process_directory as davis_process_directory,
+)
 from src.corpus_normalizers.providence_normalizer import (
     extract_age as providence_extract_age,
     process_directory as providence_process_directory,
@@ -128,6 +131,13 @@ def test_shared_child_subdir_normalizers_copy_transcripts(tmp_path):
     comptonpater_process_directory(str(source), str(tmp_path / "comptonpater"))
     assert "@ChildName: Trevor" in (
         tmp_path / "comptonpater" / "Trevor" / "child.cha"
+    ).read_text(encoding="utf-8")
+
+    source = tmp_path / "davis-source"
+    _write_child_file(source / "CHAT" / "Anthony", "Davis")
+    davis_process_directory(str(source), str(tmp_path / "davis"))
+    assert "@ChildName: Anthony" in (
+        tmp_path / "davis" / "Anthony" / "child.cha"
     ).read_text(encoding="utf-8")
 
     source = tmp_path / "post-source"

@@ -214,6 +214,28 @@ NORMALIZATION_TREE = {
             },
         },
     },
+    "Davis-CDI": {
+        "CHAT": {
+            "Cha": {
+                "WG": {
+                    "1_03_01.cha": _cha("Davis-CDI", age="1;03.01"),
+                },
+                "WS": {
+                    "1_00_27.cha": _cha("Davis-CDI", age="1;00.27"),
+                },
+            },
+            "Nat": {
+                "WG": {
+                    "1_02_12.cha": _cha("Davis-CDI", age="1;02.12"),
+                },
+            },
+        },
+        "Phon": {
+            "Cha": {
+                "decoy.cha": _cha("Davis-CDI", age="9;99.99"),
+            },
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -359,7 +381,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
     """``.cha`` files this corpus must keep. Traps and exclusions are intentional."""
     source_dir = Path(source_dir)
 
-    if corpus_name in {"ComptonPater", "Davis", "Providence"}:
+    if corpus_name in {"ComptonPater", "Davis", "Davis-CDI", "Providence"}:
         return sorted((source_dir / "CHAT").rglob("*.cha"))
 
     if corpus_name == "Bernstein":

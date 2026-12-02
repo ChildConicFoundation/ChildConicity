@@ -42,6 +42,16 @@ def test_bloom_and_providence_read_the_age_for_their_corpus(tmp_path):
     assert post_extract_age(str(post)) == "3 years 00 months 01 days"
 
 
+def test_age_is_read_when_the_child_id_lists_several_languages(tmp_path):
+    providence = tmp_path / "providence.cha"
+    providence.write_text(
+        "@ID:\teng, spa, ita, yid|Providence|CHI|1;02.18|male|||Target_Child|||\n",
+        encoding="utf-8",
+    )
+
+    assert providence_extract_age(str(providence)) == "1 years 02 months 18 days"
+
+
 def test_shared_child_subdir_normalizers_copy_transcripts(tmp_path):
     source = tmp_path / "source"
     _write_child_file(source / "Peter", "Bloom")
@@ -59,7 +69,7 @@ def test_shared_child_subdir_normalizers_copy_transcripts(tmp_path):
     ).read_text(encoding="utf-8")
 
     source = tmp_path / "providence-source"
-    _write_child_file(source / "Ethan", "Providence")
+    _write_child_file(source / "CHAT" / "Ethan", "Providence")
     providence_process_directory(str(source), str(tmp_path / "providence"))
     assert "@ChildName: Ethan" in (
         tmp_path / "providence" / "Ethan" / "child.cha"

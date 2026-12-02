@@ -13,5 +13,6 @@ if sys.platform == "linux":
 
 os.environ.setdefault("MPLBACKEND", "Agg")
 
-# Add the parent directory to the Python path
+# Add the project root and the test directory to the Python path
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))

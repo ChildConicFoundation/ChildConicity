@@ -1,0 +1,254 @@
+"""Download-shaped corpus tree used to check that normalization keeps every transcript.
+
+Each supported corpus appears with the layout that its normalizer actually walks,
+plus a few traps that used to hide silent drops (Providence ``Phon/``, Bates files
+outside a session folder, NewEngland ``00more/``, HSLLD name clashes).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+# Files whose name does not identify one child. The normalizer leaves them out on
+# purpose; the count test must list them here so a silent drop elsewhere still fails.
+HSLLD_EXCLUDED_RELATIVE_PATHS = frozenset(
+    {
+        "HV1/BR/bob2br1.cha",
+        "HV1/BR/cal_jakbr1.cha",
+        "HV1/BR/zan_alibr1_mi1.cha",
+        "HV1/ER/cal_jaker1.cha",
+        "HV1/TP/cal_jaktp1.cha",
+        "HV2/BR/con_joeact2.cha",
+        "HV2/BR/remmi2br2er2.cha",
+        "HV2/MT/jeamt.cha",
+    }
+)
+
+
+def _cha(corpus_name, speaker="CHI", age="1;06.02", role="Target_Child"):
+    return (
+        "@UTF8\n"
+        "@Begin\n"
+        "@Languages:\teng\n"
+        f"@ID:\teng|{corpus_name}|{speaker}|{age}|female|||{role}|||\n"
+        f"*{speaker}:\thello .\n"
+        "@End\n"
+    )
+
+
+def _par_only(corpus_name):
+    return (
+        "@UTF8\n"
+        "@Begin\n"
+        "@Languages:\teng\n"
+        f"@ID:\teng|{corpus_name}|PAR0|||||Participant|||\n"
+        f"@ID:\teng|{corpus_name}|PAR1|||||Participant|||\n"
+        "*PAR0:\thello .\n"
+        "@End\n"
+    )
+
+
+def _hslld_target(age="3;07.08"):
+    return (
+        "@UTF8\n"
+        "@Begin\n"
+        "@Languages:\teng\n"
+        f"@ID:\teng|HSLLD|CHI|{age}|male|||Target_Child|||\n"
+        "*CHI:\thello .\n"
+        "@End\n"
+    )
+
+
+# Nested dict: directories are dicts, files are strings (file contents).
+NORMALIZATION_TREE = {
+    "Bates": {
+        # Session folders are the real input; a root-level .cha must stay out.
+        "Free20": {
+            "amy.cha": _cha("Bates", age="1;08.00"),
+            "rick.cha": _cha("Bates", age="1;08.00"),
+        },
+        "Snack28": {
+            "amy28.cha": _cha("Bates", age="2;04.00"),
+        },
+        "orphan.cha": _cha("Bates", age="9;99.99"),
+    },
+    "Bloom": {
+        "Peter": {
+            "010908.cha": _cha("Bloom", age="1;09.08"),
+            "020415.cha": _cha("Bloom", age="2;04.15"),
+        },
+        "Gia": {
+            "011200.cha": _cha("Bloom", age="1;12.00"),
+        },
+    },
+    "Brent": {
+        "c1": {
+            "010008.cha": _cha("Brent", age="1;00.08"),
+            "001107.cha": _cha("Brent", age="0;11.07"),
+        },
+        "w3": {
+            "000923.cha": _cha("Brent", age="0;09.23"),
+        },
+    },
+    "Brown": {
+        "Adam": {
+            "020412.cha": _cha("Brown", age="2;04.12"),
+        },
+        "Eve": {
+            "010600.cha": _cha("Brown", age="1;06.00"),
+            "010700.cha": _cha("Brown", age="1;07.00"),
+        },
+        "Sarah": {
+            "020300.cha": _cha("Brown", age="2;03.00"),
+        },
+    },
+    "HSLLD": {
+        "HV1": {
+            "BR": {
+                "jambr1.cha": _hslld_target("3;07.08"),
+                # No CHI speaker, but the file name identifies the child: keep it.
+                "anaact1.cha": _par_only("HSLLD"),
+                # Name does not identify one child: listed in HSLLD_EXCLUDED_RELATIVE_PATHS.
+                "cal_jakbr1.cha": _par_only("HSLLD"),
+            },
+            "MT": {
+                "jammt1.cha": _hslld_target("3;07.09"),
+            },
+        },
+        "HV2": {
+            "TP": {
+                "jestp2.cha": _hslld_target("4;04.29") + "*CHI:\tfirst .\n",
+                # Same file name as a BR session: both must survive.
+                "bratp2.cha": _par_only("HSLLD"),
+            },
+            "BR": {
+                "bratp2.cha": _hslld_target("4;01.00"),
+            },
+        },
+        "HV3": {
+            "TP": {
+                "jestp2.cha": _hslld_target("4;04.29") + "*CHI:\tsecond .\n",
+            },
+        },
+    },
+    "Kuczaj": {
+        "030029.cha": _cha("Kuczaj", age="3;00.29"),
+        "030524.cha": _cha("Kuczaj", age="3;05.24"),
+        "notes.txt": "not a transcript\n",
+    },
+    "NewEngland": {
+        "14": {
+            "07.cha": _cha("NewEngland", age="1;02.05"),
+            "02.cha": _cha("NewEngland", age="1;02.00"),
+            "00more": {
+                "07.cha": _cha("NewEngland", age=""),
+                # No CHI speaker: still belongs to Target02, like the main folders.
+                "02a.cha": _par_only("NewEngland"),
+                "100.cha": _cha("NewEngland", age=""),
+            },
+        },
+        "32": {
+            # Age without an explicit day, same form the other corpora already read.
+            "19.cha": _cha("NewEngland", age="2;08."),
+        },
+        "60": {
+            "01.cha": _cha("NewEngland", age="5;00.00"),
+        },
+    },
+    "Post": {
+        "Lew": {
+            "011121.cha": _cha("Post", age="1;11.21"),
+        },
+        "Tow": {
+            "010705.cha": _cha("Post", age="1;07.05"),
+            "010909.cha": _cha("Post", age="1;09.09"),
+        },
+    },
+    "Providence": {
+        "CHAT": {
+            "Ethan": {
+                "010700.cha": _cha("Providence", age="1;07.00"),
+                "020100.cha": _cha(
+                    "Providence", age="2;01.00"
+                ).replace(
+                    "@ID:\teng|Providence|",
+                    "@ID:\teng, spa|Providence|",
+                ),
+            },
+            "Lily": {
+                "011107.cha": _cha("Providence", age="1;11.07"),
+            },
+        },
+        # Phon looks like a child tree but must not be treated as input.
+        "Phon": {
+            "Ethan": {
+                "decoy.cha": _cha("Providence", age="9;99.99"),
+            },
+        },
+    },
+    "Sachs": {
+        "020521.cha": _cha("Sachs", age="2;05.21"),
+        "011014.cha": _cha("Sachs", age="1;10.14"),
+    },
+    "VanKleeck": {
+        "amy1.cha": _cha("VanKleeck", age="3;09."),
+        "amy2.cha": _cha("VanKleeck", age="3;10."),
+        "bree1.cha": _cha("VanKleeck", age="4;01."),
+    },
+}
+
+
+def write_normalization_tree(root: Path) -> Path:
+    """Materializes :data:`NORMALIZATION_TREE` under ``root`` and returns ``root``."""
+    root = Path(root)
+    _write_node(root, NORMALIZATION_TREE)
+    return root
+
+
+def _write_node(path: Path, node):
+    if isinstance(node, dict):
+        path.mkdir(parents=True, exist_ok=True)
+        for name, child in node.items():
+            _write_node(path / name, child)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(node, encoding="utf-8")
+
+
+def count_cha_files(root: Path) -> int:
+    root = Path(root)
+    if not root.exists():
+        return 0
+    return sum(1 for path in root.rglob("*.cha") if path.is_file())
+
+
+def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path]:
+    """``.cha`` files this corpus must keep. Traps and exclusions are intentional."""
+    source_dir = Path(source_dir)
+
+    if corpus_name == "Providence":
+        return sorted((source_dir / "CHAT").rglob("*.cha"))
+
+    if corpus_name == "Bates":
+        transcripts = []
+        for session_dir in sorted(source_dir.iterdir()):
+            if session_dir.is_dir():
+                transcripts.extend(sorted(session_dir.glob("*.cha")))
+        return transcripts
+
+    if corpus_name == "HSLLD":
+        transcripts = []
+        for path in sorted(source_dir.rglob("*.cha")):
+            relative = path.relative_to(source_dir).as_posix()
+            if relative not in HSLLD_EXCLUDED_RELATIVE_PATHS:
+                transcripts.append(path)
+        return transcripts
+
+    if corpus_name in {"Kuczaj", "Sachs", "VanKleeck"}:
+        return sorted(path for path in source_dir.glob("*.cha") if path.is_file())
+
+    return sorted(source_dir.rglob("*.cha"))
+
+
+def expected_source_count(corpus_name: str, source_dir: Path) -> int:
+    return len(expected_source_transcripts(corpus_name, source_dir))

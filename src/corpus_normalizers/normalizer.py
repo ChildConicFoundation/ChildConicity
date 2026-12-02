@@ -1,0 +1,46 @@
+"""Single entry point for normalizing a downloaded corpus.
+
+Each corpus keeps its own rules in its module. This one only maps the corpus
+name to that module.
+"""
+
+from src.corpus_normalizers import (
+    bates_normalizer,
+    bloom_normalizer,
+    brent_normalizer,
+    brown_normalizer,
+    hslld_normalizer,
+    kuczaj_normalizer,
+    newengland_normalizer,
+    post_normalizer,
+    providence_normalizer,
+    sachs_normalizer,
+    vankleeck_normalizer,
+)
+
+_NORMALIZERS = {
+    "Bates": bates_normalizer.process_directory,
+    "Bloom": bloom_normalizer.process_directory,
+    "Brent": brent_normalizer.process_directory,
+    "Brown": brown_normalizer.process_directory,
+    "HSLLD": hslld_normalizer.process_directory,
+    "Kuczaj": kuczaj_normalizer.process_directory,
+    "NewEngland": newengland_normalizer.process_directory,
+    "Post": post_normalizer.process_directory,
+    "Providence": providence_normalizer.process_directory,
+    "Sachs": sachs_normalizer.process_directory,
+    "VanKleeck": vankleeck_normalizer.process_directory,
+}
+
+SUPPORTED_CORPORA = tuple(_NORMALIZERS)
+
+
+def normalize(corpus_name, source_dir, target_dir):
+    """Copies one corpus into the normalized layout and stamps each transcript."""
+    process = _NORMALIZERS.get(corpus_name)
+    if process is None:
+        raise ValueError(
+            f"Unsupported corpus {corpus_name!r}. "
+            f"Supported corpora: {', '.join(SUPPORTED_CORPORA)}."
+        )
+    process(source_dir, target_dir)

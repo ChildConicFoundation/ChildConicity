@@ -63,6 +63,7 @@ from src.corpus_normalizers import (
     stoopsmontag_normalizer,
     suppes_normalizer,
     tardif_normalizer,
+    valian_normalizer,
     vankleeck_normalizer,
 )
 
@@ -125,6 +126,7 @@ _NORMALIZERS = {
     "StoopsMontag": stoopsmontag_normalizer.process_directory,
     "Suppes": suppes_normalizer.process_directory,
     "Tardif": tardif_normalizer.process_directory,
+    "Valian": valian_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
 }
 

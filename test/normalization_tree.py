@@ -487,6 +487,21 @@ NORMALIZATION_TREE = {
             },
         },
     },
+    "Penney": {
+        "CHAT": {
+            "Narrative": {
+                "D05.cha": _cha("Penney", age="6;01.05"),
+            },
+            "PictureNaming": {
+                "D05.cha": _cha("Penney", age="6;01.05"),
+            },
+        },
+        "Phon": {
+            "Narrative": {
+                "decoy.cha": _cha("Penney", age="9;99.99"),
+            },
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -640,6 +655,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
         "Inkelas",
         "Menn",
         "PaidoEnglish",
+        "Penney",
         "Providence",
     }:
         return sorted((source_dir / "CHAT").rglob("*.cha"))

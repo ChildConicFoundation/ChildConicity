@@ -62,6 +62,7 @@ from src.corpus_normalizers import (
     stanfordenglish_normalizer,
     stoopsmontag_normalizer,
     suppes_normalizer,
+    tardif_normalizer,
     vankleeck_normalizer,
 )
 
@@ -123,6 +124,7 @@ _NORMALIZERS = {
     "StanfordEnglish": stanfordenglish_normalizer.process_directory,
     "StoopsMontag": stoopsmontag_normalizer.process_directory,
     "Suppes": suppes_normalizer.process_directory,
+    "Tardif": tardif_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
 }
 

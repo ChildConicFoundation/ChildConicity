@@ -472,6 +472,21 @@ NORMALIZATION_TREE = {
         },
         "0types.txt": "not a transcript\n",
     },
+    "PaidoEnglish": {
+        "CHAT": {
+            "2a": {
+                "e2at01f321.cha": _cha("PaidoEnglish", age="2;03."),
+            },
+            "3a": {
+                "e3at01f211.cha": _cha("PaidoEnglish", age="3;00."),
+            },
+        },
+        "Phon": {
+            "2a": {
+                "decoy.cha": _cha("PaidoEnglish", age="9;99.99"),
+            },
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -624,6 +639,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
         "Goad",
         "Inkelas",
         "Menn",
+        "PaidoEnglish",
         "Providence",
     }:
         return sorted((source_dir / "CHAT").rglob("*.cha"))

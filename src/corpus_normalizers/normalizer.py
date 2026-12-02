@@ -59,6 +59,7 @@ from src.corpus_normalizers import (
     snow_normalizer,
     soderstrom_normalizer,
     sprott_normalizer,
+    stanfordenglish_normalizer,
     vankleeck_normalizer,
 )
 
@@ -117,6 +118,7 @@ _NORMALIZERS = {
     "Snow": snow_normalizer.process_directory,
     "Soderstrom": soderstrom_normalizer.process_directory,
     "Sprott": sprott_normalizer.process_directory,
+    "StanfordEnglish": stanfordenglish_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
 }
 

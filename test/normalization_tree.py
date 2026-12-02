@@ -591,6 +591,31 @@ NORMALIZATION_TREE = {
         ),
         "0types.txt": "not a transcript\n",
     },
+    "StanfordEnglish": {
+        "CHAT": {
+            "deb": {
+                "deb00.cha": (
+                    "@Languages:\teng\n"
+                    "@ID:\teng|StanfordEnglish|CHI|0;09.17|female|||Target_Child|||\n"
+                ),
+            },
+            "emi": {
+                "emi00.cha": (
+                    "@Languages:\teng\n"
+                    "@ID:\teng|StanfordEnglish|CHI|0;10.00|female|||Target_Child|||\n"
+                ),
+            },
+        },
+        "Phon": {
+            "deb": {
+                "decoy.cha": (
+                    "@Languages:\teng\n"
+                    "@ID:\teng|StanfordEnglish|CHI|9;99.99|female|||Target_Child|||\n"
+                ),
+            },
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -746,6 +771,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
         "PaidoEnglish",
         "Penney",
         "Providence",
+        "StanfordEnglish",
     }:
         return sorted((source_dir / "CHAT").rglob("*.cha"))
 

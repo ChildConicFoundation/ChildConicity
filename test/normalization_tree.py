@@ -325,6 +325,21 @@ NORMALIZATION_TREE = {
         },
         "0metadata.cdc": "not a transcript\n",
     },
+    "Goad": {
+        "CHAT": {
+            "Julia": {
+                "11024.cha": _cha("Goad", age="1;10.24"),
+            },
+            "Sonya": {
+                "10913.cha": _cha("Goad", age="1;09.13"),
+            },
+        },
+        "Phon": {
+            "Julia": {
+                "decoy.cha": _cha("Goad", age="9;99.99"),
+            },
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -470,7 +485,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
     """``.cha`` files this corpus must keep. Traps and exclusions are intentional."""
     source_dir = Path(source_dir)
 
-    if corpus_name in {"ComptonPater", "Davis", "Davis-CDI", "Providence"}:
+    if corpus_name in {"ComptonPater", "Davis", "Davis-CDI", "Goad", "Providence"}:
         return sorted((source_dir / "CHAT").rglob("*.cha"))
 
     if corpus_name == "Bernstein":

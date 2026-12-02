@@ -344,6 +344,15 @@ NORMALIZATION_TREE = {
         "haggerty.cha": _cha("Haggerty", age="2;07.18"),
         "0metadata.cdc": "not a transcript\n",
     },
+    "Hall": {
+        "BlackPro": {
+            "anc.cha": _par_only("Hall"),
+        },
+        "WhiteWork": {
+            "boo.cha": _par_only("Hall"),
+        },
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

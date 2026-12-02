@@ -463,6 +463,15 @@ NORMALIZATION_TREE = {
         "ZM.cha": _cha("Nippold", age="14;02."),
         "0types.txt": "not a transcript\n",
     },
+    "OCSC": {
+        "4": {
+            "4001.cha": _cha("OCSC", age="4;01.27"),
+        },
+        "5": {
+            "5001.cha": _cha("OCSC", age="5;00."),
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

@@ -379,6 +379,17 @@ NORMALIZATION_TREE = {
             },
         },
     },
+    "MacWhinney": {
+        "010411a.cha": _cha("MacWhinney", age="1;04.11"),
+        "010603c.cha": _par_only("MacWhinney"),
+        "0young-ASR": {
+            "000203a.cha": _par_only("MacWhinney"),
+        },
+        "0older-ASR": {
+            "070809a.cha": _par_only("MacWhinney"),
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

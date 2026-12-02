@@ -36,6 +36,7 @@ def test_supported_corpora_so_far():
         "HSLLD",
         "Inkelas",
         "Kuczaj",
+        "MacWhinney",
         "NewEngland",
         "Post",
         "Providence",
@@ -45,5 +46,5 @@ def test_supported_corpora_so_far():
 
 
 def test_normalize_rejects_a_corpus_that_has_not_moved(tmp_path):
-    with pytest.raises(ValueError, match="MacWhinney"):
-        normalize("MacWhinney", str(tmp_path), str(tmp_path / "out"))
+    with pytest.raises(ValueError, match="McCune"):
+        normalize("McCune", str(tmp_path), str(tmp_path / "out"))

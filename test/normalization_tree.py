@@ -516,6 +516,14 @@ NORMALIZATION_TREE = {
             "@Languages:\teng\n"
             "@ID:\teng|Rollins|CHI|||||Target_Child|||\n"
         ),
+        "jw12a.cha": (
+            "@Languages:\teng\n"
+            "@ID:\teng|Rollins|MOT|||||Mother|||\n"
+        ),
+        "jw12b.cha": (
+            "@Languages:\teng\n"
+            "@ID:\teng|Rollins|MOT|||||Mother|||\n"
+        ),
         "0types.txt": "not a transcript\n",
     },
     "Brent": {

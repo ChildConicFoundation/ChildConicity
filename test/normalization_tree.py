@@ -666,6 +666,25 @@ NORMALIZATION_TREE = {
         ),
         "0types.txt": "not a transcript\n",
     },
+    "VanHouten": {
+        "Twos": {
+            "freeplay": {
+                "huntf.cha": (
+                    "@Languages:\teng\n"
+                    "@ID:\teng|VanHouten|CHI|2;06.00|female|||Target_Child|||\n"
+                ),
+            },
+        },
+        "Threes": {
+            "teaching": {
+                "huntt.cha": (
+                    "@Languages:\teng\n"
+                    "@ID:\teng|VanHouten|CHI|3;05.00|female|||Target_Child|||\n"
+                ),
+            },
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

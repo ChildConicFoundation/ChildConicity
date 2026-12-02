@@ -312,6 +312,19 @@ NORMALIZATION_TREE = {
         },
         "0metadata.cdc": "not a transcript\n",
     },
+    "Gleason": {
+        "Father": {
+            "andy.cha": _cha("Gleason", age="2;01."),
+            "william.cha": _par_only("Gleason"),
+        },
+        "Dinner": {
+            "andy.cha": _cha("Gleason", age="2;01."),
+        },
+        "Mother": {
+            "andy.cha": _cha("Gleason", age="2;01."),
+        },
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

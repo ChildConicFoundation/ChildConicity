@@ -406,6 +406,17 @@ NORMALIZATION_TREE = {
         "triplets.cha": _cha("McMillan", age="2;02."),
         "0types.txt": "not a transcript\n",
     },
+    "Menn": {
+        "CHAT": {
+            "010015.cha": _cha("Menn", age="1;00.15"),
+            "010113.cha": _cha("Menn", age="1;01.13"),
+        },
+        "Phon": {
+            "Menn": {
+                "decoy.cha": _cha("Menn", age="9;99.99"),
+            },
+        },
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -557,6 +568,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
         "Davis-CDI",
         "Goad",
         "Inkelas",
+        "Menn",
         "Providence",
     }:
         return sorted((source_dir / "CHAT").rglob("*.cha"))

@@ -507,6 +507,17 @@ NORMALIZATION_TREE = {
         "020103a.cha": _par_only("Peters"),
         "0types.txt": "not a transcript\n",
     },
+    "Rollins": {
+        "af06.cha": (
+            "@Languages:\teng\n"
+            "@ID:\teng|Rollins|MOT|||||Mother|||\n"
+        ),
+        "af12.cha": (
+            "@Languages:\teng\n"
+            "@ID:\teng|Rollins|CHI|||||Target_Child|||\n"
+        ),
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -710,6 +721,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
         "Nelson",
         "Nippold",
         "Peters",
+        "Rollins",
         "Sachs",
         "VanKleeck",
     }:

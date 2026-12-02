@@ -434,6 +434,18 @@ NORMALIZATION_TREE = {
         "011018.cha": _par_only("Nelson"),
         "0types.txt": "not a transcript\n",
     },
+    "NewmanRatner": {
+        "07": {
+            "4269LP.cha": _par_only("NewmanRatner"),
+            "4619WZ.cha": _cha("NewmanRatner", age="0;07."),
+        },
+        "Interviews": {
+            "07": {
+                "4269LP.cha": _par_only("NewmanRatner"),
+            },
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

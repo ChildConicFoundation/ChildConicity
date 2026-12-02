@@ -417,6 +417,18 @@ NORMALIZATION_TREE = {
             },
         },
     },
+    "Morisset": {
+        "Seattle": {
+            "702m30.cha": _cha("Morisset", age="2;06."),
+        },
+        "Topeka": {
+            "101m30t.cha": _cha("Morisset", age="2;06."),
+        },
+        "UCLA": {
+            "101m36.cha": _cha("Morisset", age="3;00."),
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

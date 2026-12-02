@@ -353,6 +353,19 @@ NORMALIZATION_TREE = {
         },
         "0metadata.cdc": "not a transcript\n",
     },
+    "Higginson": {
+        "April": {
+            "april01.cha": _cha("Higginson", age="1;07."),
+        },
+        "June": {
+            "june05.cha": _cha("Higginson", age="1;05."),
+            "june14.cha": _cha("Higginson", age="1;09."),
+        },
+        "May": {
+            "may01.cha": _cha("Higginson", age="0;11."),
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

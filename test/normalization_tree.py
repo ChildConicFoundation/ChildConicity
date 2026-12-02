@@ -696,6 +696,21 @@ NORMALIZATION_TREE = {
         ),
         "0types.txt": "not a transcript\n",
     },
+    "Weist": {
+        "Ben": {
+            "020406.cha": (
+                "@Languages:\teng\n"
+                "@ID:\teng|Weist|CHI|2;04.06||||Target_Child|||\n"
+            ),
+        },
+        "Jillian": {
+            "020101.cha": (
+                "@Languages:\teng\n"
+                "@ID:\teng|Weist|CHI|2;01.01||||Target_Child|||\n"
+            ),
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

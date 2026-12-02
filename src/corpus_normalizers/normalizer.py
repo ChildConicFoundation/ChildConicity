@@ -53,6 +53,7 @@ from src.corpus_normalizers import (
     post_normalizer,
     providence_normalizer,
     rollins_normalizer,
+    rowe_normalizer,
     sachs_normalizer,
     vankleeck_normalizer,
 )
@@ -106,6 +107,7 @@ _NORMALIZERS = {
     "Post": post_normalizer.process_directory,
     "Providence": providence_normalizer.process_directory,
     "Rollins": rollins_normalizer.process_directory,
+    "Rowe": rowe_normalizer.process_directory,
     "Sachs": sachs_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
 }

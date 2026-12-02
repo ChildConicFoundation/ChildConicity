@@ -446,6 +446,18 @@ NORMALIZATION_TREE = {
         },
         "0types.txt": "not a transcript\n",
     },
+    "Nicolopoulou": {
+        "MP93": {
+            "MP93_01kai_2.cha": _cha("Nicolopoulou", age="3;04.12"),
+        },
+        "MP94": {
+            "MP94_22Kai_2.cha": _cha("Nicolopoulou", age="4;01."),
+        },
+        "MP99": {
+            "MP99_33myrtle.cha": _cha("Nicolopoulou", age="5;00."),
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

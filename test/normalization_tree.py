@@ -390,6 +390,16 @@ NORMALIZATION_TREE = {
         },
         "0types.txt": "not a transcript\n",
     },
+    "McCune": {
+        "Alice": {
+            "010428.cha": _cha("McCune", age="1;04.28"),
+            "000908.cha": _par_only("McCune"),
+        },
+        "Rick": {
+            "020000.cha": _cha("McCune", age="2;00."),
+        },
+        "0types.txt": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

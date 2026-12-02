@@ -55,6 +55,7 @@ from src.corpus_normalizers import (
     rollins_normalizer,
     rowe_normalizer,
     sachs_normalizer,
+    sawyer_normalizer,
     vankleeck_normalizer,
 )
 
@@ -109,6 +110,7 @@ _NORMALIZERS = {
     "Rollins": rollins_normalizer.process_directory,
     "Rowe": rowe_normalizer.process_directory,
     "Sachs": sachs_normalizer.process_directory,
+    "Sawyer": sawyer_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
 }
 

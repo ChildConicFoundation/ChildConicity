@@ -61,10 +61,11 @@ def test_supported_corpora_so_far():
         "Sprott",
         "StanfordEnglish",
         "StoopsMontag",
+        "Suppes",
         "VanKleeck",
     )
 
 
 def test_normalize_rejects_a_corpus_that_has_not_moved(tmp_path):
-    with pytest.raises(ValueError, match="Suppes"):
-        normalize("Suppes", str(tmp_path), str(tmp_path / "out"))
+    with pytest.raises(ValueError, match="Tardif"):
+        normalize("Tardif", str(tmp_path), str(tmp_path / "out"))

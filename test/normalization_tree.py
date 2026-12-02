@@ -298,6 +298,20 @@ NORMALIZATION_TREE = {
         ),
         "0types.txt": "not a transcript\n",
     },
+    "Gelman": {
+        "1998-Books": {
+            "picturebook35": {
+                "03.cha": _cha("Gelman", age="3;00.24"),
+            },
+        },
+        "2004-Gender": {
+            "03.cha": _cha("Gelman", age="2;10.07"),
+        },
+        "2016-Robodog": {
+            "12.cha": _cha("Gelman", age="5;06."),
+        },
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),

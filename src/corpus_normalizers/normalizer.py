@@ -60,6 +60,7 @@ from src.corpus_normalizers import (
     soderstrom_normalizer,
     sprott_normalizer,
     stanfordenglish_normalizer,
+    stoopsmontag_normalizer,
     vankleeck_normalizer,
 )
 
@@ -119,6 +120,7 @@ _NORMALIZERS = {
     "Soderstrom": soderstrom_normalizer.process_directory,
     "Sprott": sprott_normalizer.process_directory,
     "StanfordEnglish": stanfordenglish_normalizer.process_directory,
+    "StoopsMontag": stoopsmontag_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
 }
 

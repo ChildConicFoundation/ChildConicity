@@ -340,6 +340,10 @@ NORMALIZATION_TREE = {
             },
         },
     },
+    "Haggerty": {
+        "haggerty.cha": _cha("Haggerty", age="2;07.18"),
+        "0metadata.cdc": "not a transcript\n",
+    },
     "Brent": {
         "c1": {
             "010008.cha": _cha("Brent", age="1;00.08"),
@@ -527,6 +531,7 @@ def expected_source_transcripts(corpus_name: str, source_dir: Path) -> list[Path
         "Feldman",
         "Garvey",
         "Gathercole",
+        "Haggerty",
         "Kuczaj",
         "Sachs",
         "VanKleeck",

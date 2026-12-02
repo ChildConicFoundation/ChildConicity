@@ -56,6 +56,7 @@ from src.corpus_normalizers import (
     rowe_normalizer,
     sachs_normalizer,
     sawyer_normalizer,
+    snow_normalizer,
     vankleeck_normalizer,
 )
 
@@ -111,6 +112,7 @@ _NORMALIZERS = {
     "Rowe": rowe_normalizer.process_directory,
     "Sachs": sachs_normalizer.process_directory,
     "Sawyer": sawyer_normalizer.process_directory,
+    "Snow": snow_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
 }
 

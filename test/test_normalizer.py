@@ -56,10 +56,11 @@ def test_supported_corpora_so_far():
         "Rowe",
         "Sachs",
         "Sawyer",
+        "Snow",
         "VanKleeck",
     )
 
 
 def test_normalize_rejects_a_corpus_that_has_not_moved(tmp_path):
-    with pytest.raises(ValueError, match="Snow"):
-        normalize("Snow", str(tmp_path), str(tmp_path / "out"))
+    with pytest.raises(ValueError, match="Soderstrom"):
+        normalize("Soderstrom", str(tmp_path), str(tmp_path / "out"))

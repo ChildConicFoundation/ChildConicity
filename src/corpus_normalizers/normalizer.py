@@ -66,6 +66,7 @@ from src.corpus_normalizers import (
     valian_normalizer,
     vanhouten_normalizer,
     vankleeck_normalizer,
+    warren_normalizer,
 )
 
 _NORMALIZERS = {
@@ -130,6 +131,7 @@ _NORMALIZERS = {
     "Valian": valian_normalizer.process_directory,
     "VanHouten": vanhouten_normalizer.process_directory,
     "VanKleeck": vankleeck_normalizer.process_directory,
+    "Warren": warren_normalizer.process_directory,
 }
 
 SUPPORTED_CORPORA = tuple(_NORMALIZERS)

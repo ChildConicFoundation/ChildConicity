@@ -13,6 +13,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from src.corpus_initialization import CorpusInitializer
+from src.data_io.corpus_selection import TARGET_CORPORA
 from src.i18n import get_locale, save_locale, set_locale, t
 from src.gui.services import (
     CORPUS_DATA_ROOT_KEY,
@@ -223,9 +224,8 @@ class ChildConicityApp(tk.Tk):
 
         processed_root = self.processed_root.get().strip()
         if processed_root and os.path.isdir(processed_root):
-            available_corpora = get_available_corpora(processed_root)
             selected_corpora = set(self._get_selected_corpora() or [])
-            self._rebuild_corpora_checkboxes(available_corpora, selected_corpora)
+            self._rebuild_corpora_checkboxes(list(TARGET_CORPORA), selected_corpora)
             if self.mode.get() == "types":
                 self._refresh_categories()
         else:
@@ -965,7 +965,7 @@ class ChildConicityApp(tk.Tk):
 
         available_corpora = get_available_corpora(processed_root)
         selected_corpora = set(self._get_selected_corpora() or [])
-        self._rebuild_corpora_checkboxes(available_corpora, selected_corpora)
+        self._rebuild_corpora_checkboxes(list(TARGET_CORPORA), selected_corpora)
 
         self._refresh_categories()
         corpora_list = (

@@ -12,6 +12,7 @@ import pytest
 
 tk = pytest.importorskip("tkinter")
 
+from src.data_io.corpus_selection import TARGET_CORPORA
 from src.gui.app import ChildConicityApp, _project_root
 from src.gui.services import (
     DEFAULT_TOKENS_OUTPUT_DIR,
@@ -216,6 +217,7 @@ def test_initialize_then_run_tokens_for_one_corpus(gui, monkeypatch, tmp_path):
     assert "initialized corpora" in gui.log_text()
     assert "Initialization completed." in gui.log_text()
     assert "Brent, Post" in gui.log_text()
+    assert set(gui.app.corpora_vars) == set(TARGET_CORPORA)
     assert gui.visible("Brent")
     assert gui.visible("Post")
     assert not gui.is_enabled("Brent")

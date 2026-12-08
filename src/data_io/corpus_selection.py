@@ -1,19 +1,10 @@
 import os
 
+from src.corpus_normalizers.normalizer import SUPPORTED_CORPORA
+
 CORPUS_DATA_ROOT_KEY = "Corpora_modified"
-TARGET_CORPORA = (
-    "Bates",
-    "Brent",
-    "NewEngland",
-    "Post",
-    "Bloom",
-    "Brown",
-    "HSLLD",
-    "Kuczaj",
-    "Sachs",
-    "VanKleeck",
-    "Providence",
-)
+# Analyses accept every corpus the normalizers know how to build.
+TARGET_CORPORA = SUPPORTED_CORPORA
 
 
 def require_corpus_data_root(corpus_data):

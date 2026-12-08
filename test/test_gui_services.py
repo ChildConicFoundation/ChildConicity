@@ -22,23 +22,13 @@ from src.gui.services import (
 
 
 def test_load_corpus_data_rejects_custom_processed_root():
-    with patch("src.gui.services.Reader.read_directory") as mock_read_directory:
-        mock_read_directory.return_value = {
-            "CustomRoot": {"Post": {"b": {}}}
-        }
-
-        with pytest.raises(ValueError, match="Corpora_modified"):
-            load_corpus_data("/data/CustomRoot")
-
-    mock_read_directory.assert_not_called()
+    with pytest.raises(ValueError, match="Corpora_modified"):
+        load_corpus_data("/data/CustomRoot")
 
 
 def test_load_corpus_data_rejects_custom_processed_root_with_selected_corpora():
-    with patch("src.gui.services.Reader.read_directory") as mock_read_directory:
-        with pytest.raises(ValueError, match="Corpora_modified"):
-            load_corpus_data("/data/CustomRoot", selected_corpora=["Post"])
-
-    mock_read_directory.assert_not_called()
+    with pytest.raises(ValueError, match="Corpora_modified"):
+        load_corpus_data("/data/CustomRoot", selected_corpora=["Post"])
 
 
 def test_get_available_corpora_delegates_to_discovery():
@@ -50,36 +40,57 @@ def test_get_available_corpora_delegates_to_discovery():
     assert result == ["Brent", "Post"]
 
 
-def test_load_corpus_data_reads_the_whole_root_when_no_corpus_is_selected():
-    with patch("src.gui.services.Reader.read_directory") as mock_read_directory:
-        mock_read_directory.return_value = {
-            "Corpora_modified": {"Post": {"child": {}}}
+def test_load_corpus_data_indexes_paths_without_reading_transcripts(tmp_path):
+    root = tmp_path / "Corpora_modified"
+    transcript = root / "Post" / "Lew" / "a.cha"
+    transcript.parent.mkdir(parents=True)
+    marker = "UNIQUE_TRANSCRIPT_MARKER"
+    transcript.write_text(f"*CHI:\t{marker} .\n", encoding="utf-8")
+    (root / "notes.txt").write_text(marker, encoding="utf-8")
+
+    result = load_corpus_data(str(root))
+
+    assert result == {
+        "Corpora_modified": {
+            "Post": {
+                "Lew": {
+                    "files": [{"metadata": {"file_path": str(transcript)}}],
+                }
+            }
         }
-
-        result = load_corpus_data("Corpora_modified")
-
-    assert result == {"Corpora_modified": {"Post": {"child": {}}}}
-    mock_read_directory.assert_called_once_with("Corpora_modified")
+    }
+    assert marker not in str(result)
 
 
-def test_load_corpus_data_reads_and_filters_selected_corpora():
-    with patch("src.gui.services.Reader.read_directory") as mock_read_directory:
-        mock_read_directory.return_value = {"Post": {"b": {}}}
+def test_load_corpus_data_reads_and_filters_selected_corpora(tmp_path):
+    root = tmp_path / "Corpora_modified"
+    selected = root / "Post" / "Lew" / "a.cha"
+    ignored = root / "Bloom" / "Peter" / "b.cha"
+    selected.parent.mkdir(parents=True)
+    ignored.parent.mkdir(parents=True)
+    selected.write_text("*CHI:\tball .\n", encoding="utf-8")
+    ignored.write_text("*CHI:\tignore .\n", encoding="utf-8")
 
-        result = load_corpus_data("Corpora_modified", selected_corpora=["Post"])
+    result = load_corpus_data(str(root), selected_corpora=["Post"])
 
-    assert result == {"Corpora_modified": {"Post": {"b": {}}}}
-    mock_read_directory.assert_called_once_with("Corpora_modified/Post")
+    assert result == {
+        "Corpora_modified": {
+            "Post": {
+                "Lew": {
+                    "files": [{"metadata": {"file_path": str(selected)}}],
+                }
+            }
+        }
+    }
 
 
-def test_load_corpus_data_skips_missing_selected_corpora():
-    with patch("src.gui.services.Reader.read_directory") as mock_read_directory:
-        mock_read_directory.side_effect = FileNotFoundError
+def test_load_corpus_data_skips_missing_selected_corpora(tmp_path):
+    root = tmp_path / "Corpora_modified"
+    root.mkdir()
 
-        result = load_corpus_data("Corpora_modified", selected_corpora=["Missing"])
+    result = load_corpus_data(str(root), selected_corpora=["Missing"])
 
     assert result == {"Corpora_modified": {}}
-    mock_read_directory.assert_called_once_with("Corpora_modified/Missing")
 
 
 def test_get_available_categories_returns_static_categories():
@@ -179,7 +190,10 @@ def test_run_types_analysis_uses_category_named_plots_dir_by_default():
                                 )
 
     mock_process_all_categories.assert_called_once_with(corpus_data)
-    mock_group.assert_called_once_with({"processed": "all_categories"})
+    mock_group.assert_called_once_with(
+        {"processed": "all_categories"},
+        release_source=True,
+    )
     mock_plots.assert_called_once_with(
         {"all_categories": True},
         mock_model.return_value,

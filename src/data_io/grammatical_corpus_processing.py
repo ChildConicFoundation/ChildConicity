@@ -4,6 +4,7 @@ from src.data_io.corpus_selection import (
     require_corpus_data_root,
 )
 from src.data_io.grammatical_formatter import GrammaticalDataFormatter
+from src.data_io.reader import metadata_for_analysis
 
 
 def process_grammatical_data_with_formatter(
@@ -40,7 +41,7 @@ def run_grammatical_pipeline(
         corpus_data,
         grammatical_categories=grammatical_categories,
     )
-    grouped_data = group_data_by_age(processed_data)
+    grouped_data = group_data_by_age(processed_data, release_source=True)
     outputs = exporter_class(output_dir).export(grouped_data)
 
     return {
@@ -118,7 +119,7 @@ def _process_file(file, formatter):
     if children_data is None:
         return None
 
-    metadata = file["metadata"].copy()
+    metadata = metadata_for_analysis(file, formatter.reader)
     metadata["mlu_stats"] = formatter.last_mlu_stats
 
     return {

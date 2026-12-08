@@ -1,3 +1,4 @@
+import gc
 import os
 
 from src.analysis.age_group_analysis import (
@@ -17,7 +18,6 @@ from src.data_io.corpus_processing import process_data_with_formatter
 from src.data_io.corpus_selection import (
     CORPUS_DATA_ROOT_KEY,
     discover_available_corpora,
-    filter_corpus_data,
     require_corpus_data_root_path,
 )
 from src.data_io.data_formatter import DataFormatter
@@ -25,7 +25,6 @@ from src.data_io.grammatical_corpus_processing import (
     process_grammatical_data_with_formatter,
     run_grammatical_pipeline,
 )
-from src.data_io.reader import Reader
 from src.quarterly_samples import ValidWordsStatsExporter, group_data_by_age
 from src.quarterly_samples.rated_exporter import export_rated
 
@@ -77,24 +76,46 @@ DEFAULT_GRAMMATICAL_CATEGORIES = (
 
 
 def load_corpus_data(processed_root, selected_corpora=None):
-    reader = Reader()
+    """Indexes transcript paths without reading their contents.
+
+    The analysis reads each file while it counts that file, then drops it.
+    Keeping every parsed transcript in memory at once exhausted the machine.
+    """
     require_corpus_data_root_path(processed_root)
     if selected_corpora is None:
-        corpus_data = reader.read_directory(processed_root)
-        return filter_corpus_data(corpus_data, selected_corpora)
+        return _index_transcripts(processed_root)
 
     filtered_root = {}
     for corpus_name in selected_corpora:
         corpus_path = os.path.join(processed_root, corpus_name)
         try:
-            corpus_data = reader.read_directory(corpus_path)
+            indexed = _index_transcripts(corpus_path)
         except FileNotFoundError:
             continue
 
-        if corpus_name in corpus_data:
-            filtered_root[corpus_name] = corpus_data[corpus_name]
+        if corpus_name in indexed:
+            filtered_root[corpus_name] = indexed[corpus_name]
 
     return {CORPUS_DATA_ROOT_KEY: filtered_root}
+
+
+def _index_transcripts(directory_path):
+    base_dir = os.path.basename(os.path.normpath(directory_path))
+    indexed = {}
+    for item in os.listdir(directory_path):
+        item_path = os.path.join(directory_path, item)
+        if os.path.isdir(item_path):
+            indexed[item] = _index_transcripts(item_path)[item]
+        elif item.endswith(".cha"):
+            indexed.setdefault("files", []).append(
+                {"metadata": {"file_path": item_path}}
+            )
+
+    return {base_dir: indexed}
+
+
+def _collect_garbage():
+    gc.collect()
 
 
 def get_available_corpora(processed_root):
@@ -142,6 +163,9 @@ def run_types_analysis(
         print("Grammatical export completed.")
 
     if not generate_plots:
+        result.pop("processed_data", None)
+        result.pop("grouped_data", None)
+        _collect_garbage()
         return result
 
     print("Loading iconicity ratings...")
@@ -149,13 +173,21 @@ def run_types_analysis(
     csv_data = formatter.format_csv_data_from(iconicity_csv)
     iconicity_model = IconicityModel(csv_data)
 
-    grouped_data_for_plots = result["grouped_data"]
+    grouped_data_for_plots = result.pop("grouped_data")
+    result.pop("processed_data", None)
     if categories is not None:
         print(
             "Reprocessing unfiltered data to preserve global plot totals..."
         )
+        del grouped_data_for_plots
+        _collect_garbage()
         processed_data_for_plots = process_grammatical_data_with_formatter(corpus_data)
-        grouped_data_for_plots = group_data_by_age(processed_data_for_plots)
+        grouped_data_for_plots = group_data_by_age(
+            processed_data_for_plots,
+            release_source=True,
+        )
+        del processed_data_for_plots
+        _collect_garbage()
 
     result = result.copy()
     selected_type_count_mode = normalize_type_count_mode(type_count_mode)
@@ -176,6 +208,9 @@ def run_types_analysis(
             type_count_mode=selected_type_count_mode,
         ),
     )
+    del grouped_data_for_plots
+    del corpus_data
+    _collect_garbage()
     return result
 
 
@@ -198,7 +233,11 @@ def run_tokens_analysis(
     print("Corpora loaded.")
     print("Processing corpus by tokens...")
     processed_data = process_data_with_formatter(corpus_data)
-    grouped_data = group_data_by_age(processed_data)
+    del corpus_data
+    _collect_garbage()
+    grouped_data = group_data_by_age(processed_data, release_source=True)
+    del processed_data
+    _collect_garbage()
 
     print("Loading iconicity ratings...")
     formatter = DataFormatter()
@@ -207,9 +246,13 @@ def run_tokens_analysis(
 
     print("Computing statistics by age group...")
     age_group_stats = create_age_group_statistics(grouped_data, iconicity_model)
+    del grouped_data
+    _collect_garbage()
     valid_words_stats = process_valid_words_by_age_group(
         age_group_stats, iconicity_model
     )
+    del age_group_stats
+    _collect_garbage()
     print("Exporting valid word statistics...")
     outputs = ValidWordsStatsExporter(output_dir).export(valid_words_stats)
 
@@ -223,9 +266,6 @@ def run_tokens_analysis(
         )
 
     return {
-        "processed_data": processed_data,
-        "grouped_data": grouped_data,
-        "age_group_stats": age_group_stats,
         "valid_words_stats": valid_words_stats,
         "outputs": outputs,
         "plot_outputs": plot_outputs,

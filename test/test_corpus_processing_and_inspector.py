@@ -9,6 +9,7 @@ from src.data_io.corpus_inspector import (
     show_lew_early_expressions,
 )
 from src.data_io.corpus_processing import process_data_with_formatter
+from src.quarterly_samples import group_data_by_age
 
 
 def test_process_data_with_formatter_preserves_structure_and_splits_speakers():
@@ -101,6 +102,42 @@ def test_process_data_with_formatter_includes_a_corpus_outside_the_original_elev
         result = process_data_with_formatter(corpus_data)
 
     assert len(result["Corpora_modified"]["Weist"]["Emma"]["files"]) == 1
+
+
+def test_process_data_reads_age_from_the_transcript_and_releases_rows(tmp_path):
+    transcript = tmp_path / "Corpora_modified" / "Post" / "Lew" / "a.cha"
+    transcript.parent.mkdir(parents=True)
+    transcript.write_text(
+        "\n".join(
+            [
+                "@UTF8",
+                "@ChildAge:\t1 years 06 months 00 days",
+                "@ChildName:\tLew",
+                "*CHI:\tball .",
+                "*MOT:\tlook .",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    corpus_data = {
+        "Corpora_modified": {
+            "Post": {
+                "Lew": {
+                    "files": [{"metadata": {"file_path": str(transcript)}}],
+                }
+            }
+        }
+    }
+
+    processed = process_data_with_formatter(corpus_data)
+    processed_file = processed["Corpora_modified"]["Post"]["Lew"]["files"][0]
+
+    assert "1 years 06 months" in processed_file["metadata"]["child_age"]
+    assert "utterances" not in processed_file["metadata"]
+    grouped = group_data_by_age(processed, release_source=True)
+
+    assert processed_file["children_data"] == {}
+    assert grouped["01Y02Q"]["children_data"]["1"]["text"] == "ball"
 
 
 def test_process_data_with_formatter_rejects_custom_root_key():

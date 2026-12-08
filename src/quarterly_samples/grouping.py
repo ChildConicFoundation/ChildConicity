@@ -26,12 +26,14 @@ def get_age_quarter(age_str):
         return "00Y00Q"
 
 
-def group_data_by_age(processed_data):
+def group_data_by_age(processed_data, release_source=False):
     """
     Groups data by child age in yearly quarters.
 
     Args:
         processed_data (dict): Processed corpus data
+        release_source (bool): Drop each file's speaker rows after they have
+            been moved into the age group. The grouped result keeps the rows.
 
     Returns:
         dict: Data grouped by age in YYQ format
@@ -72,25 +74,27 @@ def group_data_by_age(processed_data):
                 )
                 adult_base = len(data_grouped_by_age[age_quarter]["adults_data"])
 
-                for i, (_, utterance) in enumerate(file["children_data"].items()):
-                    key = f"{child_base + i + 1}"
-                    data_grouped_by_age[age_quarter]["children_data"][key] = (
-                        _attach_file_metadata_to_entry(utterance, file["metadata"])
-                    )
-
-                for i, (_, utterance) in enumerate(
-                    file.get("other_children_data", {}).items()
-                ):
-                    key = f"{other_child_base + i + 1}"
-                    data_grouped_by_age[age_quarter]["other_children_data"][
-                        key
-                    ] = _attach_file_metadata_to_entry(utterance, file["metadata"])
-
-                for i, (_, utterance) in enumerate(file["adults_data"].items()):
-                    key = f"{adult_base + i + 1}"
-                    data_grouped_by_age[age_quarter]["adults_data"][key] = (
-                        _attach_file_metadata_to_entry(utterance, file["metadata"])
-                    )
+                _move_speaker_entries(
+                    file["children_data"],
+                    data_grouped_by_age[age_quarter]["children_data"],
+                    file["metadata"],
+                    child_base,
+                    release_source,
+                )
+                _move_speaker_entries(
+                    file.get("other_children_data", {}),
+                    data_grouped_by_age[age_quarter]["other_children_data"],
+                    file["metadata"],
+                    other_child_base,
+                    release_source,
+                )
+                _move_speaker_entries(
+                    file["adults_data"],
+                    data_grouped_by_age[age_quarter]["adults_data"],
+                    file["metadata"],
+                    adult_base,
+                    release_source,
+                )
 
                 _add_mlu_stats(
                     data_grouped_by_age[age_quarter]["mlu_stats"],
@@ -121,6 +125,20 @@ def group_data_by_age(processed_data):
                 )
 
     return data_grouped_by_age
+
+
+def _move_speaker_entries(source, destination, metadata, key_base, release_source):
+    for index, (_, utterance) in enumerate(source.items()):
+        key = f"{key_base + index + 1}"
+        if release_source:
+            utterance["child_name"] = metadata.get("child_name", "N/A")
+            utterance["file_path"] = metadata.get("file_path", "")
+            destination[key] = utterance
+        else:
+            destination[key] = _attach_file_metadata_to_entry(utterance, metadata)
+
+    if release_source:
+        source.clear()
 
 
 def _build_entry_example(entries, default_text):

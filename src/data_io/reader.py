@@ -81,10 +81,7 @@ class Reader:
                 'morphological_utterances': self._extract_morphological_utterances(content),
             }
             
-            self.data = {
-                'content': content,
-                'metadata': metadata
-            }
+            self.data = {'metadata': metadata}
             return self.data
         except FileNotFoundError:
             print(f"Error: File not found: {file_path}")
@@ -432,4 +429,23 @@ class Reader:
                         result[base_dir]['files'] = []
                     result[base_dir]['files'].append(cha_content)
         
-        return result 
+        return result
+
+
+def metadata_for_analysis(preloaded_file, reader):
+    """Metadata the analysis keeps after a transcript has been read.
+
+    The raw transcript and its parsed utterances stay out of this copy.
+    The speaker dictionaries already hold the text the later stages use.
+    """
+    metadata = {}
+    if isinstance(preloaded_file, dict) and isinstance(preloaded_file.get("metadata"), dict):
+        metadata.update(preloaded_file["metadata"])
+
+    fresh = getattr(reader, "data", None)
+    if isinstance(fresh, dict) and isinstance(fresh.get("metadata"), dict):
+        metadata.update(fresh["metadata"])
+
+    metadata.pop("utterances", None)
+    metadata.pop("morphological_utterances", None)
+    return metadata

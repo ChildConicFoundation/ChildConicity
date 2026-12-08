@@ -281,18 +281,18 @@ def test_run_grammatical_pipeline_exports_filtered_data(tmp_path):
         grammatical_categories=["noun"],
     )
 
-    processed_file = result["processed_data"]["Corpora_modified"]["Post"]["Lew"][
-        "files"
-    ][0]
+    grouped_quarter = result["grouped_data"]["01Y02Q"]
     word_count_json = Path(
         result["outputs"]["children"]["WordCount"]["01Y02Q"]["json"]
     )
     word_count_payload = json.loads(word_count_json.read_text(encoding="utf-8"))
 
-    assert len(processed_file["children_data"]) == 1
-    assert len(processed_file["other_children_data"]) == 0
-    assert len(processed_file["adults_data"]) == 1
-    assert "01Y02Q" in result["grouped_data"]
+    assert len(grouped_quarter["children_data"]) == 1
+    assert len(grouped_quarter["other_children_data"]) == 0
+    assert len(grouped_quarter["adults_data"]) == 1
+    assert result["processed_data"]["Corpora_modified"]["Post"]["Lew"]["files"][0][
+        "children_data"
+    ] == {}
     assert "Raw" in result["outputs"]["children"]
     assert word_count_payload["MLU_index"] == 2.0
     assert word_count_payload["mlu_morpheme_count"] == 2

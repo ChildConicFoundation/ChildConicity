@@ -59,6 +59,10 @@ MESSAGES = {
             "Select at least one category or check 'All categories'."
         ),
         "gui.error.corpus_download": "Corpus download error",
+        "gui.warning.not_downloaded_title": "Not downloaded",
+        "gui.warning.not_downloaded": (
+            "Could not download: {list}."
+        ),
         "gui.error.ratings_download": "Iconicity ratings download error",
         "gui.error.init_corpus": "Corpus initialization error",
         "gui.error.analysis": "Analysis error",
@@ -191,6 +195,10 @@ MESSAGES = {
             "Selecciona al menos una categoría o marca 'Todas las categorías'."
         ),
         "gui.error.corpus_download": "Error al descargar corpus",
+        "gui.warning.not_downloaded_title": "No descargado",
+        "gui.warning.not_downloaded": (
+            "No se ha podido descargar: {list}."
+        ),
         "gui.error.ratings_download": "Error al descargar ratings de iconicidad",
         "gui.error.init_corpus": "Error al inicializar corpus",
         "gui.error.analysis": "Error al ejecutar el análisis",

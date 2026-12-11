@@ -18,6 +18,8 @@ PHON_INDEX_URL  = f"{BASE_URL}/phon/access/Eng-NA/"
 DEFAULT_OUTPUT_DIR = "Corpora"
 TALKBANK_USER_ENV = "CHILDCONICITY_TALKBANK_USER"
 TALKBANK_PASSWORD_ENV = "CHILDCONICITY_TALKBANK_PASSWORD"
+# Left out of every download until a normal TalkBank account can fetch them.
+EXCLUDED_FROM_DOWNLOAD = ("Lego",)
 
 
 def resolve_talkbank_credentials(user=None, password=None):
@@ -149,6 +151,19 @@ def _zip_links_from_page(session, page_url):
     return links
 
 
+def without_excluded_downloads(names):
+    """Splits out corpora that must not be downloaded, one by one or in a batch."""
+    excluded = {name.casefold() for name in EXCLUDED_FROM_DOWNLOAD}
+    kept = []
+    skipped = []
+    for name in names:
+        if name.casefold() in excluded:
+            skipped.append(name)
+        else:
+            kept.append(name)
+    return kept, skipped
+
+
 def fetch_download_url(session, corpus_name):
     # 1. Try CHILDES
     links = _zip_links_from_page(session, f"{INDEX_URL}{corpus_name}.html")
@@ -261,7 +276,7 @@ def run(email, password, corpora_filter, output_dir, force, headless=True):
         cookies = login_and_get_cookies(email, password, headless=headless)
     except PermissionError as exc:
         print(f"ERROR: {exc}")
-        return
+        return []
 
     session = requests.Session()
     session.cookies.update(cookies)
@@ -270,14 +285,22 @@ def run(email, password, corpora_filter, output_dir, force, headless=True):
     all_corpora = fetch_corpus_names(session)
     print(f"Corpora found: {', '.join(all_corpora)}\n")
 
+    not_downloaded = []
     if corpora_filter:
         normalized_filter = {c.casefold() for c in corpora_filter}
         selected = [c for c in all_corpora if c.casefold() in normalized_filter]
-        missing = normalized_filter - {c.casefold() for c in selected}
+        missing = [
+            name for name in corpora_filter
+            if name.casefold() not in {c.casefold() for c in selected}
+        ]
         if missing:
             print(f"Warning: these corpora do not exist on TalkBank: {', '.join(missing)}")
+            not_downloaded.extend(missing)
     else:
         selected = all_corpora
+
+    selected, excluded = without_excluded_downloads(selected)
+    not_downloaded.extend(excluded)
 
     print(f"Downloading {len(selected)} corpora to '{output_dir}'...\n")
     ok = 0
@@ -290,14 +313,23 @@ def run(email, password, corpora_filter, output_dir, force, headless=True):
                 ok += 1
             else:
                 skipped += 1
+                corpus_dir = os.path.join(output_dir, corpus)
+                if not os.path.isdir(corpus_dir):
+                    not_downloaded.append(corpus)
         except PermissionError as e:
             print(f"  [{corpus}] ACCESS ERROR: {e}")
             failed += 1
+            not_downloaded.append(corpus)
         except Exception as e:
             print(f"  [{corpus}] ERROR: {e}")
             failed += 1
+            not_downloaded.append(corpus)
+
+    if not_downloaded:
+        print("Not downloaded: " + ", ".join(not_downloaded) + ".")
 
     print(f"\nSummary: {ok} downloaded, {skipped} skipped, {failed} failed.")
+    return not_downloaded
 
 
 def main(argv=None):

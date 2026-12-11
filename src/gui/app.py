@@ -733,7 +733,7 @@ class ChildConicityApp(tk.Tk):
         writer = _QueueWriter(self._enqueue_log)
         try:
             with redirect_stdout(writer), redirect_stderr(writer):
-                download_run(
+                not_downloaded = download_run(
                     email=email,
                     password=password,
                     corpora_filter=None,
@@ -741,6 +741,14 @@ class ChildConicityApp(tk.Tk):
                     force=False,
                 )
             self._enqueue_log(t("gui.log.download_complete"))
+            if not_downloaded:
+                names = ", ".join(not_downloaded)
+                self._enqueue_callback(
+                    lambda names=names: messagebox.showwarning(
+                        t("gui.warning.not_downloaded_title"),
+                        t("gui.warning.not_downloaded", list=names),
+                    )
+                )
             self._enqueue_callback(self._refresh_corpora)
         except Exception as exc:
             self._enqueue_callback(

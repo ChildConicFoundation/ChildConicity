@@ -179,6 +179,8 @@ def run_types_analysis(
     return result
 
 
+# Currently considered deprecated. The GUI no longer offers this mode.
+# The function stays so existing scripts can still run it.
 def run_tokens_analysis(
     processed_root,
     selected_corpora=None,

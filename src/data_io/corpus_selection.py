@@ -1,10 +1,27 @@
 import os
 
 from src.corpus_normalizers.normalizer import SUPPORTED_CORPORA
+from src.data_io.unavailable_corpora import UNSELECTABLE_CORPORA
 
 CORPUS_DATA_ROOT_KEY = "Corpora_modified"
 # Analyses accept every corpus the normalizers know how to build.
 TARGET_CORPORA = SUPPORTED_CORPORA
+
+
+def is_unselectable_corpus(corpus_name):
+    """A corpus TalkBank does not serve, so the GUI must not offer it."""
+    folded = corpus_name.casefold()
+    return any(name.casefold() == folded for name in UNSELECTABLE_CORPORA)
+
+
+def corpora_shown_in_gui():
+    """Supported corpora, plus any undownloadable name kept visible but locked."""
+    shown = list(TARGET_CORPORA)
+    known = {name.casefold() for name in shown}
+    for name in UNSELECTABLE_CORPORA:
+        if name.casefold() not in known:
+            shown.append(name)
+    return tuple(shown)
 
 
 def require_corpus_data_root(corpus_data):

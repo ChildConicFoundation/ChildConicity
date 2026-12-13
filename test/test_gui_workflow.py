@@ -12,6 +12,7 @@ import pytest
 
 tk = pytest.importorskip("tkinter")
 
+from src.data_io.corpus_selection import TARGET_CORPORA
 from src.gui.app import ChildConicityApp, _project_root
 from src.gui.services import (
     DEFAULT_TOKENS_OUTPUT_DIR,
@@ -144,6 +145,25 @@ def test_language_switch_rewrites_the_visible_window(gui):
     assert not gui.visible("Ejecutar análisis")
 
 
+def test_download_warns_that_a_protected_corpus_was_left_out(gui, monkeypatch):
+    monkeypatch.setattr(
+        "src.cli.download_corpora.run",
+        lambda **_kwargs: ["Lego", "Bloom"],
+    )
+    gui.enter(gui.app.talkbank_email, "user@example.com")
+    gui.enter(gui.app.talkbank_password, "secret")
+
+    gui.tap(t("gui.button.download_corpora"))
+    gui.pump_and_settle()
+
+    gui.expect_dialog(
+        "warning",
+        t("gui.warning.not_downloaded_title"),
+        t("gui.warning.not_downloaded", list="Lego, Bloom"),
+    )
+    assert "Download completed." in gui.log_text()
+
+
 def test_manual_mistakes_show_dialogs(gui, tmp_path):
     gui.tap(t("gui.button.download_corpora"))
     gui.expect_dialog(
@@ -216,6 +236,7 @@ def test_initialize_then_run_tokens_for_one_corpus(gui, monkeypatch, tmp_path):
     assert "initialized corpora" in gui.log_text()
     assert "Initialization completed." in gui.log_text()
     assert "Brent, Post" in gui.log_text()
+    assert set(gui.app.corpora_vars) == set(TARGET_CORPORA)
     assert gui.visible("Brent")
     assert gui.visible("Post")
     assert not gui.is_enabled("Brent")

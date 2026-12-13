@@ -1,5 +1,6 @@
 import pytest
 
+from src.corpus_normalizers.normalizer import SUPPORTED_CORPORA
 from src.data_io.corpus_selection import (
     CORPUS_DATA_ROOT_KEY,
     TARGET_CORPORA,
@@ -58,6 +59,8 @@ def test_filter_corpus_data_rejects_custom_root_key():
         filter_corpus_data(corpus_data, ["Post"])
 
 
-def test_target_corpora_include_bates_and_providence():
+def test_target_corpora_match_the_supported_normalizers():
+    assert TARGET_CORPORA == SUPPORTED_CORPORA
     assert "Bates" in TARGET_CORPORA
     assert "Providence" in TARGET_CORPORA
+    assert "Weist" in TARGET_CORPORA

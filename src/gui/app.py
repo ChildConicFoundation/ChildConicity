@@ -13,6 +13,7 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from src.corpus_initialization import CorpusInitializer
+from src.data_io.corpus_selection import TARGET_CORPORA
 from src.i18n import get_locale, save_locale, set_locale, t
 from src.gui.services import (
     CORPUS_DATA_ROOT_KEY,
@@ -223,9 +224,8 @@ class ChildConicityApp(tk.Tk):
 
         processed_root = self.processed_root.get().strip()
         if processed_root and os.path.isdir(processed_root):
-            available_corpora = get_available_corpora(processed_root)
             selected_corpora = set(self._get_selected_corpora() or [])
-            self._rebuild_corpora_checkboxes(available_corpora, selected_corpora)
+            self._rebuild_corpora_checkboxes(list(TARGET_CORPORA), selected_corpora)
             if self.mode.get() == "types":
                 self._refresh_categories()
         else:
@@ -733,7 +733,7 @@ class ChildConicityApp(tk.Tk):
         writer = _QueueWriter(self._enqueue_log)
         try:
             with redirect_stdout(writer), redirect_stderr(writer):
-                download_run(
+                not_downloaded = download_run(
                     email=email,
                     password=password,
                     corpora_filter=None,
@@ -741,6 +741,14 @@ class ChildConicityApp(tk.Tk):
                     force=False,
                 )
             self._enqueue_log(t("gui.log.download_complete"))
+            if not_downloaded:
+                names = ", ".join(not_downloaded)
+                self._enqueue_callback(
+                    lambda names=names: messagebox.showwarning(
+                        t("gui.warning.not_downloaded_title"),
+                        t("gui.warning.not_downloaded", list=names),
+                    )
+                )
             self._enqueue_callback(self._refresh_corpora)
         except Exception as exc:
             self._enqueue_callback(
@@ -965,7 +973,7 @@ class ChildConicityApp(tk.Tk):
 
         available_corpora = get_available_corpora(processed_root)
         selected_corpora = set(self._get_selected_corpora() or [])
-        self._rebuild_corpora_checkboxes(available_corpora, selected_corpora)
+        self._rebuild_corpora_checkboxes(list(TARGET_CORPORA), selected_corpora)
 
         self._refresh_categories()
         corpora_list = (

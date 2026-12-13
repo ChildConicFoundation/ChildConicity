@@ -79,6 +79,30 @@ def test_process_data_with_formatter_includes_bates_and_providence():
     assert len(result["Corpora_modified"]["Providence"]["Alex"]["files"]) == 1
 
 
+def test_process_data_with_formatter_includes_a_corpus_outside_the_original_eleven():
+    corpus_data = {
+        "Corpora_modified": {
+            "Weist": {
+                "Emma": {
+                    "files": [
+                        {
+                            "metadata": {
+                                "file_path": "Corpora_modified/Weist/Emma/a.cha",
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+
+    with patch("src.data_io.corpus_processing.DataFormatter.format_cha_data_from") as mock_format:
+        mock_format.return_value = ({"1": {"text": "ball"}}, {}, {})
+        result = process_data_with_formatter(corpus_data)
+
+    assert len(result["Corpora_modified"]["Weist"]["Emma"]["files"]) == 1
+
+
 def test_process_data_with_formatter_rejects_custom_root_key():
     corpus_data = {
         "MyCorpus": {

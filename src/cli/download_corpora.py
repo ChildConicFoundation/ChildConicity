@@ -12,6 +12,8 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 
+from src.data_io.unavailable_corpora import UNSELECTABLE_CORPORA
+
 BASE_URL = "https://talkbank.org"
 INDEX_URL       = f"{BASE_URL}/childes/access/Eng-NA/"
 PHON_INDEX_URL  = f"{BASE_URL}/phon/access/Eng-NA/"
@@ -19,7 +21,7 @@ DEFAULT_OUTPUT_DIR = "Corpora"
 TALKBANK_USER_ENV = "CHILDCONICITY_TALKBANK_USER"
 TALKBANK_PASSWORD_ENV = "CHILDCONICITY_TALKBANK_PASSWORD"
 # Left out of every download until a normal TalkBank account can fetch them.
-EXCLUDED_FROM_DOWNLOAD = ("Lego",)
+EXCLUDED_FROM_DOWNLOAD = UNSELECTABLE_CORPORA
 
 
 def resolve_talkbank_credentials(user=None, password=None):

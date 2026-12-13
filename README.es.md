@@ -57,9 +57,7 @@ En la ventana principal:
 3. Pulsa `Initialize corpora` para transformar los corpus originales al formato que usan los análisis.
 4. Pulsa `Show initialized corpora` para cargar la lista de corpus disponibles.
 5. Selecciona `All corpora` o marca corpus concretos.
-6. Elige el modo:
-   - `Tokens`: análisis de palabras icónicas y no icónicas por trimestre.
-   - `Types`: análisis por categorías gramaticales.
+6. El modo de análisis es `Types` (categorías gramaticales). `Tokens` está deprecated y no se puede seleccionar en la GUI. El script de tokens sigue disponible desde la línea de comandos.
 7. Pulsa `Run analysis` para exportar datos o `Generate plots` para crear las visualizaciones.
 8. Para `Rated`, primero ejecuta `Types`; después usa la sección de exportación con iconicidad para generar `WordCount` con ratings y `LemaCount`.
 
@@ -147,7 +145,7 @@ python3 src/gui_analysis_runner.py rated --processed-root quarterly_grammatical_
 
 Modos:
 
-- `tokens`: conteo de palabras icónicas y no icónicas por trimestre.
+- `tokens`: actualmente se considera deprecated y no se puede seleccionar en la GUI. El comando sigue haciendo el conteo de palabras icónicas y no icónicas por trimestre.
 - `types`: exportación por categorías gramaticales. Es obligatorio antes de `rated`.
 - `rated`: enriquece la salida de `types` con ratings de iconicidad (`WordCount` con ratings y `LemaCount`).
 

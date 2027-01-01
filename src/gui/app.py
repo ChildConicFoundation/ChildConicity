@@ -13,7 +13,10 @@ from tkinter import filedialog, messagebox, ttk
 from tkinter.scrolledtext import ScrolledText
 
 from src.corpus_initialization import CorpusInitializer
-from src.data_io.corpus_selection import TARGET_CORPORA
+from src.data_io.corpus_selection import (
+    corpora_shown_in_gui,
+    is_unselectable_corpus,
+)
 from src.i18n import get_locale, save_locale, set_locale, t
 from src.gui.services import (
     CORPUS_DATA_ROOT_KEY,
@@ -178,10 +181,10 @@ class ChildConicityApp(tk.Tk):
 
         self.source_root = tk.StringVar(value="Corpora")
         self.processed_root = tk.StringVar(value="Corpora_modified")
-        self.output_dir = tk.StringVar(value=DEFAULT_TOKENS_OUTPUT_DIR)
+        self.output_dir = tk.StringVar(value=DEFAULT_TYPES_OUTPUT_DIR)
         self.rated_source_dir = tk.StringVar(value=DEFAULT_TYPES_OUTPUT_DIR)
         self.rated_output_dir = tk.StringVar(value=DEFAULT_RATED_OUTPUT_DIR)
-        self.mode = tk.StringVar(value="tokens")
+        self.mode = tk.StringVar(value="types")
         self.all_corpora = tk.BooleanVar(value=True)
         self.all_categories = tk.BooleanVar(value=True)
         self.type_count_mode = tk.StringVar(value=DEFAULT_TYPE_COUNT_MODE)
@@ -193,6 +196,7 @@ class ChildConicityApp(tk.Tk):
         )
         self.corpora_vars = {}
         self.corpus_checkbuttons = []
+        self._locked_corpus_checks = []
         self.category_vars = {}
         self.category_checkbuttons = []
         self._is_closing = False
@@ -225,7 +229,10 @@ class ChildConicityApp(tk.Tk):
         processed_root = self.processed_root.get().strip()
         if processed_root and os.path.isdir(processed_root):
             selected_corpora = set(self._get_selected_corpora() or [])
-            self._rebuild_corpora_checkboxes(list(TARGET_CORPORA), selected_corpora)
+            self._rebuild_corpora_checkboxes(
+                list(corpora_shown_in_gui()),
+                selected_corpora,
+            )
             if self.mode.get() == "types":
                 self._refresh_categories()
         else:
@@ -500,13 +507,14 @@ class ChildConicityApp(tk.Tk):
 
         tokens_radio = ttk.Radiobutton(
             radio_frame,
-            text="Tokens",
+            text="Tokens (deprecated)",
             value="tokens",
             variable=self.mode,
             command=self._sync_mode_ui,
+            state=tk.DISABLED,
         )
+        self._bind_i18n(tokens_radio, "gui.radio.tokens_deprecated")
         tokens_radio.pack(side="left")
-        self._busy_widgets.append(tokens_radio)
 
         types_radio = ttk.Radiobutton(
             radio_frame,
@@ -973,7 +981,10 @@ class ChildConicityApp(tk.Tk):
 
         available_corpora = get_available_corpora(processed_root)
         selected_corpora = set(self._get_selected_corpora() or [])
-        self._rebuild_corpora_checkboxes(list(TARGET_CORPORA), selected_corpora)
+        self._rebuild_corpora_checkboxes(
+            list(corpora_shown_in_gui()),
+            selected_corpora,
+        )
 
         self._refresh_categories()
         corpora_list = (
@@ -1023,7 +1034,7 @@ class ChildConicityApp(tk.Tk):
         selected_corpora = [
             corpus_name
             for corpus_name, variable in self.corpora_vars.items()
-            if variable.get()
+            if variable.get() and not is_unselectable_corpus(corpus_name)
         ]
         if not selected_corpora:
             return None
@@ -1106,6 +1117,7 @@ class ChildConicityApp(tk.Tk):
 
         self.corpora_vars = {}
         self.corpus_checkbuttons = []
+        self._locked_corpus_checks = []
 
         if not corpora:
             empty_label = ttk.Label(
@@ -1128,12 +1140,20 @@ class ChildConicityApp(tk.Tk):
             column = min(index // column_size, CORPUS_COLUMN_COUNT - 1)
             row = index % column_size
 
-            variable = tk.BooleanVar(value=corpus_name in selected_corpora)
+            locked = is_unselectable_corpus(corpus_name)
+            variable = tk.BooleanVar(
+                value=False if locked else corpus_name in selected_corpora
+            )
             checkbutton = ttk.Checkbutton(
                 self.corpora_inner_frame,
-                text=corpus_name,
+                text=(
+                    t("gui.corpus.unavailable", name=corpus_name)
+                    if locked
+                    else corpus_name
+                ),
                 variable=variable,
-                command=self._refresh_categories,
+                command=lambda name=corpus_name: self._on_corpus_toggled(name),
+                state=tk.DISABLED if locked else tk.NORMAL,
             )
             checkbutton.grid(
                 row=row,
@@ -1144,12 +1164,25 @@ class ChildConicityApp(tk.Tk):
             )
             self.corpora_vars[corpus_name] = variable
             self.corpus_checkbuttons.append(checkbutton)
+            if locked:
+                self._locked_corpus_checks.append(checkbutton)
 
         self._sync_corpora_ui()
 
+    def _on_corpus_toggled(self, corpus_name):
+        if is_unselectable_corpus(corpus_name):
+            variable = self.corpora_vars.get(corpus_name)
+            if variable is not None:
+                variable.set(False)
+            return
+        self._refresh_categories()
+
     def _set_corpus_checkbuttons_state(self, state):
+        locked = set(self._locked_corpus_checks)
         for checkbutton in self.corpus_checkbuttons:
-            checkbutton.configure(state=state)
+            checkbutton.configure(
+                state=tk.DISABLED if checkbutton in locked else state
+            )
 
     def _set_category_checkbuttons_state(self, state):
         for checkbutton in self.category_checkbuttons:

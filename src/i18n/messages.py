@@ -27,8 +27,10 @@ MESSAGES = {
         "gui.button.run_export": "Run export",
         "gui.checkbox.all_corpora": "All corpora",
         "gui.checkbox.all_categories": "All categories",
+        "gui.radio.tokens_deprecated": "Tokens (deprecated)",
         "gui.radio.with_repetitions": "With repetitions",
         "gui.radio.once_per_form": "Once per form",
+        "gui.corpus.unavailable": "{name} (unavailable)",
         "gui.help.corpora_select": "Select one or more corpora using the checkboxes:",
         "gui.help.categories_select": "Select one or more categories using the checkboxes:",
         "gui.help.rated": (
@@ -159,8 +161,10 @@ MESSAGES = {
         "gui.button.run_export": "Ejecutar exportación",
         "gui.checkbox.all_corpora": "Todos los corpus",
         "gui.checkbox.all_categories": "Todas las categorías",
+        "gui.radio.tokens_deprecated": "Tokens (en desuso)",
         "gui.radio.with_repetitions": "Con repeticiones",
         "gui.radio.once_per_form": "Una vez por forma",
+        "gui.corpus.unavailable": "{name} (no disponible)",
         "gui.help.corpora_select": "Selecciona uno o varios corpus con casillas:",
         "gui.help.categories_select": (
             "Selecciona una o varias categorías con casillas:"

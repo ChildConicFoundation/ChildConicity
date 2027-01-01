@@ -12,10 +12,9 @@ import pytest
 
 tk = pytest.importorskip("tkinter")
 
-from src.data_io.corpus_selection import TARGET_CORPORA
+from src.data_io.corpus_selection import corpora_shown_in_gui
 from src.gui.app import ChildConicityApp, _project_root
 from src.gui.services import (
-    DEFAULT_TOKENS_OUTPUT_DIR,
     DEFAULT_TYPES_OUTPUT_DIR,
     TYPE_COUNT_ONLY_ONCE,
 )
@@ -116,10 +115,12 @@ def test_app_opens_ready_for_a_manual_session(gui):
     assert gui.visible(t("gui.section.paths"))
     assert gui.visible(t("gui.section.corpus"))
     assert gui.visible(t("gui.section.analysis_mode"))
+    assert gui.visible(t("gui.section.grammatical_categories"))
+    assert gui.visible(t("gui.section.type_count"))
     assert gui.visible(t("gui.section.rated"))
     assert gui.visible(t("gui.section.log"))
-    assert not gui.visible(t("gui.section.grammatical_categories"))
-    assert not gui.visible(t("gui.section.type_count"))
+    assert gui.app.mode.get() == "types"
+    assert not gui.is_enabled(t("gui.radio.tokens_deprecated"))
     assert gui.visible(t("gui.empty.processed_not_found"))
     assert gui.is_enabled(t("gui.button.run_analysis"))
     assert not gui.is_enabled(t("gui.button.run_export"))
@@ -218,7 +219,7 @@ def test_manual_mistakes_show_dialogs(gui, tmp_path):
     assert gui.analysis.commands == []
 
 
-def test_initialize_then_run_tokens_for_one_corpus(gui, monkeypatch, tmp_path):
+def test_initialize_then_run_types_for_one_corpus(gui, monkeypatch, tmp_path):
     monkeypatch.setattr("src.gui.app.CorpusInitializer", _RecordingInitializer)
     source = tmp_path / "Corpora"
     processed = tmp_path / "Corpora_modified"
@@ -236,36 +237,45 @@ def test_initialize_then_run_tokens_for_one_corpus(gui, monkeypatch, tmp_path):
     assert "initialized corpora" in gui.log_text()
     assert "Initialization completed." in gui.log_text()
     assert "Brent, Post" in gui.log_text()
-    assert set(gui.app.corpora_vars) == set(TARGET_CORPORA)
+    lego = t("gui.corpus.unavailable", name="Lego")
+    assert set(gui.app.corpora_vars) == set(corpora_shown_in_gui())
     assert gui.visible("Brent")
     assert gui.visible("Post")
+    assert gui.visible(lego)
     assert not gui.is_enabled("Brent")
+    assert not gui.is_enabled(lego)
+    assert gui.app.mode.get() == "types"
+    assert not gui.is_enabled(t("gui.radio.tokens_deprecated"))
     assert gui.status() == t("gui.status.ready")
 
     gui.tap(t("gui.button.run_analysis"))
     gui.pump_and_settle()
 
     all_corpora = gui.analysis.commands[0]
-    assert _mode(all_corpora) == "tokens"
+    assert _mode(all_corpora) == "types"
     assert _values(all_corpora, "--corpus") == []
     assert _values(all_corpora, "--processed-root") == [str(processed)]
-    assert _values(all_corpora, "--output-dir") == [DEFAULT_TOKENS_OUTPUT_DIR]
+    assert _values(all_corpora, "--output-dir") == [DEFAULT_TYPES_OUTPUT_DIR]
     assert "--generate-plots" not in all_corpora
     assert gui.analysis.working_directories[0] == _project_root()
     assert "for all corpora" in gui.log_text()
-    assert "Token analysis completed." in gui.log_text()
+    assert "Types analysis completed." in gui.log_text()
 
     gui.tap(t("gui.checkbox.all_corpora"))
     assert gui.is_enabled("Brent")
     assert gui.is_enabled("Post")
+    assert not gui.is_enabled(lego)
     gui.tap("Brent")
+    gui.tap(lego)
     assert gui.is_selected("Brent")
     assert not gui.is_selected("Post")
+    assert not gui.is_selected(lego)
 
     gui.tap(t("gui.button.run_analysis"))
     gui.pump_and_settle()
 
     one_corpus = gui.analysis.commands[1]
+    assert _mode(one_corpus) == "types"
     assert _values(one_corpus, "--corpus") == ["Brent"]
     assert "for Brent" in gui.log_text()
 
@@ -275,15 +285,8 @@ def test_initialize_then_run_tokens_for_one_corpus(gui, monkeypatch, tmp_path):
     plots = gui.analysis.commands[2]
     assert "--generate-plots" in plots
     assert _values(plots, "--corpus") == ["Brent"]
-    assert _values(plots, "--plots-dir") == [
-        f"{DEFAULT_TOKENS_OUTPUT_DIR}/iconic_vs_noniconic"
-    ]
-    assert _values(plots, "--distribution-dir") == [
-        f"{DEFAULT_TOKENS_OUTPUT_DIR}/distribution"
-    ]
-    assert "Token plot generation completed." in gui.log_text()
-    assert "token-plots" in gui.log_text()
-    assert "token-dist" in gui.log_text()
+    assert "Types plot generation completed." in gui.log_text()
+    assert "types-plots" in gui.log_text()
     assert gui.status() == t("gui.status.ready")
     assert gui.dialogs.entries == []
 

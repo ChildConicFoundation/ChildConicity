@@ -1,4 +1,5 @@
 import csv
+import gc
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -54,6 +55,7 @@ class GrammaticalCategoriesExporter:
 
             if release_quarters:
                 release_grouped_quarter_rows(quarter_data)
+                gc.collect()
 
         for speaker_group in speaker_groups:
             raw_dir = export_dirs[speaker_group]["raw"]
@@ -120,7 +122,9 @@ class GrammaticalCategoriesExporter:
             }
         )
 
-        word_count_payload = self.build_word_count_payload_from_json(json_path)
+        word_count_payload = self.build_word_count_payload(payload)
+        del rows
+        del payload
         word_count_json_path = word_count_dir / f"{quarter}.json"
         word_count_csv_path = word_count_dir / f"{quarter}.csv"
         word_count_additional_data_path = (
@@ -197,6 +201,9 @@ class GrammaticalCategoriesExporter:
         with open(json_path, "r", encoding="utf-8") as file:
             payload = json.load(file)
 
+        return self.build_word_count_payload(payload)
+
+    def build_word_count_payload(self, payload):
         counter = Counter()
         child_counters = defaultdict(Counter)
         for row in payload.get("rows", []):

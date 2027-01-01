@@ -283,14 +283,20 @@ def test_run_grammatical_pipeline_exports_filtered_data(tmp_path):
     )
 
     grouped_quarter = result["grouped_data"]["01Y02Q"]
+    children_raw_json = Path(result["outputs"]["children"]["Raw"]["01Y02Q"]["json"])
+    adults_raw_json = Path(result["outputs"]["adults"]["Raw"]["01Y02Q"]["json"])
+    children_payload = json.loads(children_raw_json.read_text(encoding="utf-8"))
+    adults_payload = json.loads(adults_raw_json.read_text(encoding="utf-8"))
     word_count_json = Path(
         result["outputs"]["children"]["WordCount"]["01Y02Q"]["json"]
     )
     word_count_payload = json.loads(word_count_json.read_text(encoding="utf-8"))
 
-    assert len(grouped_quarter["children_data"]) == 1
-    assert len(grouped_quarter["other_children_data"]) == 0
-    assert len(grouped_quarter["adults_data"]) == 1
+    assert grouped_quarter["children_data"] == {}
+    assert grouped_quarter["other_children_data"] == {}
+    assert grouped_quarter["adults_data"] == {}
+    assert children_payload["total_rows"] == 1
+    assert adults_payload["total_rows"] == 1
     assert "processed_data" not in result
     assert "Raw" in result["outputs"]["children"]
     assert word_count_payload["MLU_index"] == 2.0
@@ -417,7 +423,10 @@ def test_grammatical_exporter_exports_grouped_rows(tmp_path):
     grouped = group_data_by_age(processed_data)
     outputs = GrammaticalCategoriesExporter(
         output_dir=str(tmp_path / "quarterly_grammatical_categories")
-    ).export(grouped)
+    ).export(grouped, release_quarters=True)
+
+    assert grouped["01Y02Q"]["children_data"] == {}
+    assert grouped["01Y02Q"]["adults_data"] == {}
 
     adults_json = Path(outputs["adults"]["Raw"]["01Y02Q"]["json"])
     adults_csv = Path(outputs["adults"]["Raw"]["01Y02Q"]["csv"])

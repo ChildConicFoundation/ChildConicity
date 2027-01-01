@@ -25,7 +25,12 @@ from src.data_io.grammatical_corpus_processing import (
     group_grammatical_corpus_by_age,
     run_grammatical_pipeline,
 )
-from src.quarterly_samples import ValidWordsStatsExporter, group_data_by_age
+from src.quarterly_samples import (
+    GrammaticalCategoriesExporter,
+    ValidWordsStatsExporter,
+    group_data_by_age,
+)
+from src.quarterly_samples.grouping import release_grouped_quarter_rows
 from src.quarterly_samples.rated_exporter import export_rated
 
 
@@ -145,65 +150,87 @@ def run_types_analysis(
     )
     corpus_data = load_corpus_data(processed_root, selected_corpora)
     print("Corpora loaded.")
-    if generate_plots:
-        print("Exporting standard grammatical data for types...")
-    else:
-        print("Processing grammatical data and exporting results...")
-    result = run_grammatical_pipeline(
-        corpus_data,
-        output_dir=output_dir,
-        grammatical_categories=categories,
-    )
-    if generate_plots:
-        print(
-            "Standard grammatical export completed. "
-            "The selected count mode only affects plots."
-        )
-    else:
-        print("Grammatical export completed.")
-
     if not generate_plots:
-        result.pop("processed_data", None)
+        print("Processing grammatical data and exporting results...")
+        result = run_grammatical_pipeline(
+            corpus_data,
+            output_dir=output_dir,
+            grammatical_categories=categories,
+        )
+        print("Grammatical export completed.")
         result.pop("grouped_data", None)
         _collect_garbage()
         return result
+
+    print("Exporting standard grammatical data for types...")
+    grouped_data = group_grammatical_corpus_by_age(
+        corpus_data,
+        grammatical_categories=categories,
+    )
 
     print("Loading iconicity ratings...")
     formatter = DataFormatter()
     csv_data = formatter.format_csv_data_from(iconicity_csv)
     iconicity_model = IconicityModel(csv_data)
+    selected_type_count_mode = normalize_type_count_mode(type_count_mode)
 
-    grouped_data_for_plots = result.pop("grouped_data")
-    result.pop("processed_data", None)
+    plot_stats = None
+    if categories is None:
+        plot_stats = _compute_type_plot_stats(
+            grouped_data,
+            iconicity_model,
+            categories_to_plot=categories,
+            type_count_mode=selected_type_count_mode,
+        )
+
+    outputs = GrammaticalCategoriesExporter(output_dir).export(
+        grouped_data,
+        release_quarters=True,
+    )
+    del grouped_data
+    _collect_garbage()
+    print(
+        "Standard grammatical export completed. "
+        "The selected count mode only affects plots."
+    )
+
     if categories is not None:
         print(
             "Reprocessing unfiltered data to preserve global plot totals..."
         )
+        grouped_data_for_plots = group_grammatical_corpus_by_age(corpus_data)
+        plot_stats = _compute_type_plot_stats(
+            grouped_data_for_plots,
+            iconicity_model,
+            categories_to_plot=categories,
+            type_count_mode=selected_type_count_mode,
+        )
+        _release_grouped_data(grouped_data_for_plots)
         del grouped_data_for_plots
         _collect_garbage()
-        grouped_data_for_plots = group_grammatical_corpus_by_age(corpus_data)
-        _collect_garbage()
 
-    result = result.copy()
-    selected_type_count_mode = normalize_type_count_mode(type_count_mode)
     print(
         "Generating type plots "
         f"con criterio de conteo: {_type_count_mode_label(selected_type_count_mode)}..."
     )
-    result["plot_outputs"] = _generate_type_plots(
-        grouped_data_for_plots,
-        iconicity_model,
-        categories_to_plot=categories,
-        plot_count_criteria=plot_count_criteria,
-        type_count_mode=selected_type_count_mode,
-        plots_dir=plots_dir
-        or _default_types_plots_dir(
-            output_dir,
-            categories,
+    result = {
+        "outputs": outputs,
+        "plot_outputs": _generate_type_plots(
+            None,
+            iconicity_model,
+            categories_to_plot=categories,
+            plot_count_criteria=plot_count_criteria,
             type_count_mode=selected_type_count_mode,
+            plots_dir=plots_dir
+            or _default_types_plots_dir(
+                output_dir,
+                categories,
+                type_count_mode=selected_type_count_mode,
+            ),
+            plot_stats=plot_stats,
         ),
-    )
-    del grouped_data_for_plots
+    }
+    del plot_stats
     del corpus_data
     _collect_garbage()
     return result
@@ -308,21 +335,18 @@ def _generate_token_plots(valid_words_stats, plots_dir, distribution_dir):
     }
 
 
-def _generate_type_plots(
+def _release_grouped_data(grouped_data):
+    for quarter_data in grouped_data.values():
+        release_grouped_quarter_rows(quarter_data)
+
+
+def _compute_type_plot_stats(
     grouped_data,
     iconicity_model,
-    plots_dir,
     categories_to_plot=None,
-    plot_count_criteria=DEFAULT_PLOT_COUNT_CRITERIA,
     type_count_mode=DEFAULT_TYPE_COUNT_MODE,
 ):
-    import os
-
-    from src.visualization.data_analysis_plotter import DataAnalysisPlotter
-
     selected_type_count_mode = normalize_type_count_mode(type_count_mode)
-    os.makedirs(plots_dir, exist_ok=True)
-
     print("Preparing global statistics for plots...")
     total_stats = create_grammatical_type_stats(
         grouped_data,
@@ -345,6 +369,35 @@ def _generate_type_plots(
         "Categories included in plots: "
         f"{len(selected_category_stats)}"
     )
+    return stats_by_scope, total_stats
+
+
+def _generate_type_plots(
+    grouped_data,
+    iconicity_model,
+    plots_dir,
+    categories_to_plot=None,
+    plot_count_criteria=DEFAULT_PLOT_COUNT_CRITERIA,
+    type_count_mode=DEFAULT_TYPE_COUNT_MODE,
+    plot_stats=None,
+):
+    import os
+
+    from src.visualization.data_analysis_plotter import DataAnalysisPlotter
+
+    selected_type_count_mode = normalize_type_count_mode(type_count_mode)
+    os.makedirs(plots_dir, exist_ok=True)
+
+    if plot_stats is None:
+        stats_by_scope, total_stats = _compute_type_plot_stats(
+            grouped_data,
+            iconicity_model,
+            categories_to_plot=categories_to_plot,
+            type_count_mode=selected_type_count_mode,
+        )
+    else:
+        stats_by_scope, total_stats = plot_stats
+
     print(
         "Rendering images by age group: "
         f"{len(total_stats)}"

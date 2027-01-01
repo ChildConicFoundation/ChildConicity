@@ -142,6 +142,14 @@ def add_processed_file_to_age_groups(
     )
 
 
+def release_grouped_quarter_rows(quarter_data):
+    """Drop the raw speaker rows of one quarter after they are no longer needed."""
+    for data_key in ("children_data", "other_children_data", "adults_data"):
+        entries = quarter_data.get(data_key)
+        if isinstance(entries, dict):
+            entries.clear()
+
+
 def _move_speaker_entries(source, destination, metadata, key_base, release_source):
     for index, (_, utterance) in enumerate(source.items()):
         key = f"{key_base + index + 1}"

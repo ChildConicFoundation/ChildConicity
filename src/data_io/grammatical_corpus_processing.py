@@ -72,7 +72,10 @@ def run_grammatical_pipeline(
         corpus_data,
         grammatical_categories=grammatical_categories,
     )
-    outputs = exporter_class(output_dir).export(grouped_data)
+    outputs = exporter_class(output_dir).export(
+        grouped_data,
+        release_quarters=True,
+    )
 
     return {
         "grouped_data": grouped_data,

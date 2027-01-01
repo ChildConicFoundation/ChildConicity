@@ -27,8 +27,10 @@ MESSAGES = {
         "gui.button.run_export": "Run export",
         "gui.checkbox.all_corpora": "All corpora",
         "gui.checkbox.all_categories": "All categories",
+        "gui.radio.tokens_deprecated": "Tokens (deprecated)",
         "gui.radio.with_repetitions": "With repetitions",
         "gui.radio.once_per_form": "Once per form",
+        "gui.corpus.unavailable": "{name} (unavailable)",
         "gui.help.corpora_select": "Select one or more corpora using the checkboxes:",
         "gui.help.categories_select": "Select one or more categories using the checkboxes:",
         "gui.help.rated": (
@@ -59,6 +61,10 @@ MESSAGES = {
             "Select at least one category or check 'All categories'."
         ),
         "gui.error.corpus_download": "Corpus download error",
+        "gui.warning.not_downloaded_title": "Not downloaded",
+        "gui.warning.not_downloaded": (
+            "Could not download: {list}."
+        ),
         "gui.error.ratings_download": "Iconicity ratings download error",
         "gui.error.init_corpus": "Corpus initialization error",
         "gui.error.analysis": "Analysis error",
@@ -155,8 +161,10 @@ MESSAGES = {
         "gui.button.run_export": "Ejecutar exportación",
         "gui.checkbox.all_corpora": "Todos los corpus",
         "gui.checkbox.all_categories": "Todas las categorías",
+        "gui.radio.tokens_deprecated": "Tokens (en desuso)",
         "gui.radio.with_repetitions": "Con repeticiones",
         "gui.radio.once_per_form": "Una vez por forma",
+        "gui.corpus.unavailable": "{name} (no disponible)",
         "gui.help.corpora_select": "Selecciona uno o varios corpus con casillas:",
         "gui.help.categories_select": (
             "Selecciona una o varias categorías con casillas:"
@@ -191,6 +199,10 @@ MESSAGES = {
             "Selecciona al menos una categoría o marca 'Todas las categorías'."
         ),
         "gui.error.corpus_download": "Error al descargar corpus",
+        "gui.warning.not_downloaded_title": "No descargado",
+        "gui.warning.not_downloaded": (
+            "No se ha podido descargar: {list}."
+        ),
         "gui.error.ratings_download": "Error al descargar ratings de iconicidad",
         "gui.error.init_corpus": "Error al inicializar corpus",
         "gui.error.analysis": "Error al ejecutar el análisis",

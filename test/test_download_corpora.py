@@ -458,6 +458,96 @@ def test_run_downloads_every_listed_corpus_when_no_filter_is_given(
     assert "1 downloaded, 0 skipped, 0 failed" in capsys.readouterr().out
 
 
+def test_run_leaves_out_a_protected_corpus_from_a_full_download(
+    tmp_path, capsys, monkeypatch
+):
+    downloaded = []
+    monkeypatch.setattr(
+        "src.cli.download_corpora.login_and_get_cookies",
+        lambda email, password, headless: {"session": "abc"},
+    )
+    monkeypatch.setattr(
+        "src.cli.download_corpora.fetch_corpus_names",
+        lambda session: ["Brent", "Lego"],
+    )
+    monkeypatch.setattr(
+        "src.cli.download_corpora.download_corpus",
+        lambda session, corpus_name, output_dir, force: downloaded.append(corpus_name) or True,
+    )
+
+    not_downloaded = run("user@example.com", "secret", None, str(tmp_path), force=False)
+
+    assert downloaded == ["Brent"]
+    assert not_downloaded == ["Lego"]
+    assert "Not downloaded: Lego" in capsys.readouterr().out
+
+
+def test_run_refuses_an_individual_request_for_a_protected_corpus(
+    tmp_path, capsys, monkeypatch
+):
+    downloaded = []
+    monkeypatch.setattr(
+        "src.cli.download_corpora.login_and_get_cookies",
+        lambda email, password, headless: {"session": "abc"},
+    )
+    monkeypatch.setattr(
+        "src.cli.download_corpora.fetch_corpus_names",
+        lambda session: ["Brent", "Lego"],
+    )
+    monkeypatch.setattr(
+        "src.cli.download_corpora.download_corpus",
+        lambda session, corpus_name, output_dir, force: downloaded.append(corpus_name) or True,
+    )
+
+    not_downloaded = run(
+        "user@example.com",
+        "secret",
+        ["Lego", "Brent"],
+        str(tmp_path),
+        force=False,
+    )
+
+    assert downloaded == ["Brent"]
+    assert not_downloaded == ["Lego"]
+    assert "Not downloaded: Lego" in capsys.readouterr().out
+
+
+def test_run_reports_every_corpus_that_could_not_be_downloaded(
+    tmp_path, capsys, monkeypatch
+):
+    (tmp_path / "Post").mkdir()
+    monkeypatch.setattr(
+        "src.cli.download_corpora.login_and_get_cookies",
+        lambda email, password, headless: {"session": "abc"},
+    )
+    monkeypatch.setattr(
+        "src.cli.download_corpora.fetch_corpus_names",
+        lambda session: ["Brent", "Lego", "Bloom", "Brown", "Post"],
+    )
+
+    def fake_download(session, corpus_name, output_dir, force):
+        if corpus_name == "Brent":
+            return True
+        if corpus_name == "Bloom":
+            return False
+        if corpus_name == "Post":
+            return False
+        raise RuntimeError("disk full")
+
+    monkeypatch.setattr("src.cli.download_corpora.download_corpus", fake_download)
+
+    not_downloaded = run(
+        "user@example.com",
+        "secret",
+        ["Brent", "Lego", "Bloom", "Brown", "Post", "Ghost"],
+        str(tmp_path),
+        force=False,
+    )
+
+    assert not_downloaded == ["Ghost", "Lego", "Bloom", "Brown"]
+    assert "Not downloaded: Ghost, Lego, Bloom, Brown." in capsys.readouterr().out
+
+
 def test_run_stops_when_login_is_rejected(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(
         "src.cli.download_corpora.login_and_get_cookies",

@@ -86,6 +86,14 @@ def create_grammatical_type_stats_by_category(
     return stats_by_category
 
 
+def empty_type_plot_group_stats(iconicity_model):
+    iconicity_words = _build_iconicity_words(iconicity_model)
+    return {
+        speaker_group: _build_group_stats(Counter(), iconicity_words)
+        for speaker_group in SPEAKER_GROUPS
+    }
+
+
 def collect_grouped_grammatical_categories(grouped_data):
     categories = set()
 

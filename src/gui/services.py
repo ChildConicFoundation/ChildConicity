@@ -9,8 +9,10 @@ from src.analysis.grammatical_type_analysis import (
     DEFAULT_TYPE_COUNT_MODE,
     TYPE_COUNT_ONLY_ONCE,
     TYPE_COUNT_WITH_REPETITIONS,
+    collect_grouped_grammatical_categories,
     create_grammatical_type_stats,
     create_grammatical_type_stats_by_category,
+    empty_type_plot_group_stats,
     normalize_type_count_mode,
 )
 from src.analysis.iconicity_model import IconicityModel
@@ -22,7 +24,8 @@ from src.data_io.corpus_selection import (
 )
 from src.data_io.data_formatter import DataFormatter
 from src.data_io.grammatical_corpus_processing import (
-    group_grammatical_corpus_by_age,
+    group_grammatical_quarter,
+    index_grammatical_transcripts,
     run_grammatical_pipeline,
 )
 from src.quarterly_samples import (
@@ -163,32 +166,41 @@ def run_types_analysis(
         return result
 
     print("Exporting standard grammatical data for types...")
-    grouped_data = group_grammatical_corpus_by_age(
-        corpus_data,
-        grammatical_categories=categories,
-    )
-
     print("Loading iconicity ratings...")
     formatter = DataFormatter()
     csv_data = formatter.format_csv_data_from(iconicity_csv)
     iconicity_model = IconicityModel(csv_data)
     selected_type_count_mode = normalize_type_count_mode(type_count_mode)
 
-    plot_stats = None
-    if categories is None:
-        plot_stats = _compute_type_plot_stats(
-            grouped_data,
-            iconicity_model,
-            categories_to_plot=categories,
-            type_count_mode=selected_type_count_mode,
-        )
+    indexed_files, quarters = index_grammatical_transcripts(corpus_data)
+    exporter = GrammaticalCategoriesExporter(output_dir)
+    exporter.begin_export()
+    plot_accumulator = _new_type_plot_accumulator()
 
-    outputs = GrammaticalCategoriesExporter(output_dir).export(
-        grouped_data,
-        release_quarters=True,
-    )
-    del grouped_data
-    _collect_garbage()
+    for quarter in quarters:
+        quarter_group = group_grammatical_quarter(
+            indexed_files,
+            quarter,
+            grammatical_categories=categories,
+        )
+        quarter_data = quarter_group.get(quarter)
+        if quarter_data is None:
+            continue
+
+        if categories is None:
+            _accumulate_quarter_plot_stats(
+                plot_accumulator,
+                quarter,
+                quarter_data,
+                iconicity_model,
+                selected_type_count_mode,
+            )
+
+        exporter.export_quarter(quarter, quarter_data, release_quarter=True)
+        del quarter_group
+        _collect_garbage()
+
+    outputs = exporter.finish_export()
     print(
         "Standard grammatical export completed. "
         "The selected count mode only affects plots."
@@ -198,16 +210,29 @@ def run_types_analysis(
         print(
             "Reprocessing unfiltered data to preserve global plot totals..."
         )
-        grouped_data_for_plots = group_grammatical_corpus_by_age(corpus_data)
-        plot_stats = _compute_type_plot_stats(
-            grouped_data_for_plots,
-            iconicity_model,
-            categories_to_plot=categories,
-            type_count_mode=selected_type_count_mode,
-        )
-        _release_grouped_data(grouped_data_for_plots)
-        del grouped_data_for_plots
-        _collect_garbage()
+        plot_accumulator = _new_type_plot_accumulator()
+        for quarter in quarters:
+            quarter_group = group_grammatical_quarter(indexed_files, quarter)
+            quarter_data = quarter_group.get(quarter)
+            if quarter_data is None:
+                continue
+
+            _accumulate_quarter_plot_stats(
+                plot_accumulator,
+                quarter,
+                quarter_data,
+                iconicity_model,
+                selected_type_count_mode,
+            )
+            release_grouped_quarter_rows(quarter_data)
+            del quarter_group
+            _collect_garbage()
+
+    plot_stats = _finalize_type_plot_stats(
+        plot_accumulator,
+        iconicity_model,
+        categories_to_plot=categories,
+    )
 
     print(
         "Generating type plots "
@@ -335,9 +360,75 @@ def _generate_token_plots(valid_words_stats, plots_dir, distribution_dir):
     }
 
 
-def _release_grouped_data(grouped_data):
-    for quarter_data in grouped_data.values():
-        release_grouped_quarter_rows(quarter_data)
+def _new_type_plot_accumulator():
+    return {
+        "quarters": [],
+        "total_stats": {},
+        "category_stats": {},
+        "categories": set(),
+    }
+
+
+def _accumulate_quarter_plot_stats(
+    plot_accumulator,
+    quarter,
+    quarter_data,
+    iconicity_model,
+    type_count_mode,
+):
+    grouped_quarter = {quarter: quarter_data}
+    plot_accumulator["quarters"].append(quarter)
+    plot_accumulator["total_stats"].update(
+        create_grammatical_type_stats(
+            grouped_quarter,
+            iconicity_model,
+            count_mode=type_count_mode,
+        )
+    )
+    plot_accumulator["categories"].update(
+        collect_grouped_grammatical_categories(grouped_quarter)
+    )
+    quarter_category_stats = create_grammatical_type_stats_by_category(
+        grouped_quarter,
+        iconicity_model,
+        count_mode=type_count_mode,
+    )
+    for category, stats_by_quarter in quarter_category_stats.items():
+        plot_accumulator["category_stats"].setdefault(category, {}).update(
+            stats_by_quarter
+        )
+
+
+def _finalize_type_plot_stats(
+    plot_accumulator,
+    iconicity_model,
+    categories_to_plot=None,
+):
+    quarters = plot_accumulator["quarters"]
+    total_stats = plot_accumulator["total_stats"]
+    stats_by_scope = {"total": total_stats}
+    category_stats = {}
+
+    print(
+        "Categories included in plots: "
+        f"{len(plot_accumulator['categories'])}"
+    )
+    for category in sorted(plot_accumulator["categories"]):
+        category_stats[category] = {}
+        for quarter in quarters:
+            category_stats[category][quarter] = plot_accumulator[
+                "category_stats"
+            ].get(category, {}).get(
+                quarter,
+                empty_type_plot_group_stats(iconicity_model),
+            )
+
+    selected_category_stats = _select_type_plot_categories(
+        category_stats,
+        categories_to_plot,
+    )
+    stats_by_scope.update(selected_category_stats)
+    return stats_by_scope, total_stats
 
 
 def _compute_type_plot_stats(

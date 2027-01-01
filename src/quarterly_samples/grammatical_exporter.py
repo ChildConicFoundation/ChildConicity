@@ -64,6 +64,10 @@ class GrammaticalCategoriesExporter:
                 self._raw_summary_rows[speaker_group],
                 self._word_count_summary_rows[speaker_group],
             )
+            if release_quarter:
+                entries = quarter_data.get(f"{speaker_group}_data")
+                if isinstance(entries, dict):
+                    entries.clear()
 
         if release_quarter:
             release_grouped_quarter_rows(quarter_data)

@@ -2,12 +2,20 @@ from unittest.mock import patch
 
 import pytest
 
+from src.analysis.grammatical_type_analysis import (
+    create_grammatical_type_stats,
+    create_grammatical_type_stats_by_category,
+    empty_type_plot_group_stats,
+)
 from src.gui.services import (
     DEFAULT_GRAMMATICAL_CATEGORIES,
     TYPE_COUNT_ONLY_ONCE,
     TYPE_COUNT_WITH_REPETITIONS,
+    _accumulate_quarter_plot_stats,
+    _finalize_type_plot_stats,
     _generate_token_plots,
     _generate_type_plots,
+    _new_type_plot_accumulator,
     _safe_plot_dir_part,
     _select_type_plot_categories,
     _type_count_mode_label,
@@ -125,51 +133,81 @@ def test_run_types_analysis_delegates_to_grammatical_pipeline():
 def test_run_types_analysis_can_generate_type_plots():
     with patch("src.gui.services.load_corpus_data") as mock_load_corpus_data:
         with patch(
-            "src.gui.services.group_grammatical_corpus_by_age"
-        ) as mock_group:
+            "src.gui.services.index_grammatical_transcripts"
+        ) as mock_index:
             with patch(
-                "src.gui.services.GrammaticalCategoriesExporter.export"
-            ) as mock_export:
+                "src.gui.services.group_grammatical_quarter"
+            ) as mock_group:
                 with patch(
-                    "src.gui.services.DataFormatter.format_csv_data_from"
-                ) as mock_csv:
-                    with patch("src.gui.services.IconicityModel") as mock_model:
+                    "src.gui.services.GrammaticalCategoriesExporter.begin_export"
+                ):
+                    with patch(
+                        "src.gui.services.GrammaticalCategoriesExporter.export_quarter"
+                    ) as mock_export_quarter:
                         with patch(
-                            "src.gui.services._compute_type_plot_stats"
-                        ) as mock_stats:
+                            "src.gui.services.GrammaticalCategoriesExporter.finish_export"
+                        ) as mock_finish:
                             with patch(
-                                "src.gui.services._generate_type_plots"
-                            ) as mock_plots:
-                                mock_load_corpus_data.return_value = {
-                                    "Corpora_modified": {"Post": {}}
-                                }
-                                mock_group.return_value = {"01Y01Q": {}}
-                                mock_export.return_value = {"children": {}}
-                                mock_csv.return_value = {"1": {"word": "ball"}}
-                                mock_model.return_value = object()
-                                mock_stats.return_value = (
-                                    {"total": {}},
-                                    {"01Y01Q": {}},
-                                )
-                                mock_plots.return_value = {
-                                    "plots_dir": "plots_types"
-                                }
+                                "src.gui.services.DataFormatter.format_csv_data_from"
+                            ) as mock_csv:
+                                with patch(
+                                    "src.gui.services.IconicityModel"
+                                ) as mock_model:
+                                    with patch(
+                                        "src.gui.services._accumulate_quarter_plot_stats"
+                                    ) as mock_accumulate:
+                                        with patch(
+                                            "src.gui.services._finalize_type_plot_stats"
+                                        ) as mock_stats:
+                                            with patch(
+                                                "src.gui.services._generate_type_plots"
+                                            ) as mock_plots:
+                                                mock_load_corpus_data.return_value = {
+                                                    "Corpora_modified": {"Post": {}}
+                                                }
+                                                mock_index.return_value = (
+                                                    [("file", "01Y01Q")],
+                                                    ["01Y01Q"],
+                                                )
+                                                mock_group.return_value = {
+                                                    "01Y01Q": {"children_data": {}}
+                                                }
+                                                mock_finish.return_value = {
+                                                    "children": {}
+                                                }
+                                                mock_csv.return_value = {
+                                                    "1": {"word": "ball"}
+                                                }
+                                                mock_model.return_value = object()
+                                                mock_stats.return_value = (
+                                                    {"total": {}},
+                                                    {"01Y01Q": {}},
+                                                )
+                                                mock_plots.return_value = {
+                                                    "plots_dir": "plots_types"
+                                                }
 
-                                result = run_types_analysis(
-                                    "Corpora_modified",
-                                    output_dir="output_types",
-                                    iconicity_csv="iconicity.csv",
-                                    generate_plots=True,
-                                    plots_dir="plots_types",
-                                )
+                                                result = run_types_analysis(
+                                                    "Corpora_modified",
+                                                    output_dir="output_types",
+                                                    iconicity_csv="iconicity.csv",
+                                                    generate_plots=True,
+                                                    plots_dir="plots_types",
+                                                )
 
     assert result["plot_outputs"] == {"plots_dir": "plots_types"}
     mock_csv.assert_called_once_with("iconicity.csv")
     mock_group.assert_called_once_with(
-        {"Corpora_modified": {"Post": {}}},
+        [("file", "01Y01Q")],
+        "01Y01Q",
         grammatical_categories=None,
     )
-    mock_export.assert_called_once_with({"01Y01Q": {}}, release_quarters=True)
+    mock_export_quarter.assert_called_once_with(
+        "01Y01Q",
+        {"children_data": {}},
+        release_quarter=True,
+    )
+    mock_accumulate.assert_called_once()
     mock_plots.assert_called_once_with(
         None,
         mock_model.return_value,
@@ -184,55 +222,95 @@ def test_run_types_analysis_can_generate_type_plots():
 def test_run_types_analysis_uses_category_named_plots_dir_by_default():
     with patch("src.gui.services.load_corpus_data") as mock_load_corpus_data:
         with patch(
-            "src.gui.services.group_grammatical_corpus_by_age"
-        ) as mock_group:
+            "src.gui.services.index_grammatical_transcripts"
+        ) as mock_index:
             with patch(
-                "src.gui.services.GrammaticalCategoriesExporter.export"
-            ) as mock_export:
-                with patch("src.gui.services.DataFormatter.format_csv_data_from"):
-                    with patch("src.gui.services.IconicityModel") as mock_model:
+                "src.gui.services.group_grammatical_quarter"
+            ) as mock_group:
+                with patch(
+                    "src.gui.services.GrammaticalCategoriesExporter.begin_export"
+                ):
+                    with patch(
+                        "src.gui.services.GrammaticalCategoriesExporter.export_quarter"
+                    ) as mock_export_quarter:
                         with patch(
-                            "src.gui.services._compute_type_plot_stats"
-                        ) as mock_stats:
+                            "src.gui.services.GrammaticalCategoriesExporter.finish_export"
+                        ) as mock_finish:
                             with patch(
-                                "src.gui.services._generate_type_plots"
-                            ) as mock_plots:
-                                corpus_data = {"Corpora_modified": {"Post": {}}}
-                                mock_load_corpus_data.return_value = corpus_data
-                                mock_group.side_effect = [
-                                    {"01Y01Q": {"children_data": {}}},
-                                    {"01Y02Q": {"children_data": {}}},
-                                ]
-                                mock_export.return_value = {"children": {}}
-                                mock_model.return_value = object()
-                                mock_stats.return_value = (
-                                    {"total": {}},
-                                    {"01Y01Q": {}},
-                                )
-                                mock_plots.return_value = {"plots_dir": "ignored"}
+                                "src.gui.services.DataFormatter.format_csv_data_from"
+                            ):
+                                with patch(
+                                    "src.gui.services.IconicityModel"
+                                ) as mock_model:
+                                    with patch(
+                                        "src.gui.services._accumulate_quarter_plot_stats"
+                                    ) as mock_accumulate:
+                                        with patch(
+                                            "src.gui.services._finalize_type_plot_stats"
+                                        ) as mock_stats:
+                                            with patch(
+                                                "src.gui.services._generate_type_plots"
+                                            ) as mock_plots:
+                                                corpus_data = {
+                                                    "Corpora_modified": {"Post": {}}
+                                                }
+                                                mock_load_corpus_data.return_value = (
+                                                    corpus_data
+                                                )
+                                                mock_index.return_value = (
+                                                    [("file", "01Y01Q")],
+                                                    ["01Y01Q"],
+                                                )
+                                                mock_group.side_effect = [
+                                                    {
+                                                        "01Y01Q": {
+                                                            "children_data": {}
+                                                        }
+                                                    },
+                                                    {
+                                                        "01Y01Q": {
+                                                            "children_data": {}
+                                                        }
+                                                    },
+                                                ]
+                                                mock_finish.return_value = {
+                                                    "children": {}
+                                                }
+                                                mock_model.return_value = object()
+                                                mock_stats.return_value = (
+                                                    {"total": {}},
+                                                    {"01Y01Q": {}},
+                                                )
+                                                mock_plots.return_value = {
+                                                    "plots_dir": "ignored"
+                                                }
 
-                                run_types_analysis(
-                                    "Corpora_modified",
-                                    categories=["adj", "noun"],
-                                    output_dir="output_types",
-                                    generate_plots=True,
-                                )
+                                                run_types_analysis(
+                                                    "Corpora_modified",
+                                                    categories=["adj", "noun"],
+                                                    output_dir="output_types",
+                                                    generate_plots=True,
+                                                )
 
-    assert mock_group.call_args_list[0].args == (corpus_data,)
+    mock_index.assert_called_once_with(corpus_data)
+    assert mock_group.call_args_list[0].args == (
+        [("file", "01Y01Q")],
+        "01Y01Q",
+    )
     assert mock_group.call_args_list[0].kwargs == {
         "grammatical_categories": ["adj", "noun"]
     }
-    assert mock_group.call_args_list[1].args == (corpus_data,)
-    mock_export.assert_called_once_with(
-        {"01Y01Q": {"children_data": {}}},
-        release_quarters=True,
+    assert mock_group.call_args_list[1].args == (
+        [("file", "01Y01Q")],
+        "01Y01Q",
     )
-    mock_stats.assert_called_once_with(
-        {"01Y02Q": {"children_data": {}}},
-        mock_model.return_value,
-        categories_to_plot=["adj", "noun"],
-        type_count_mode="with_repetitions",
+    mock_export_quarter.assert_called_once_with(
+        "01Y01Q",
+        {"children_data": {}},
+        release_quarter=True,
     )
+    mock_accumulate.assert_called_once()
+    mock_stats.assert_called_once()
     mock_plots.assert_called_once_with(
         None,
         mock_model.return_value,
@@ -247,37 +325,63 @@ def test_run_types_analysis_uses_category_named_plots_dir_by_default():
 def test_run_types_analysis_uses_only_once_plots_dir_suffix_by_default():
     with patch("src.gui.services.load_corpus_data") as mock_load_corpus_data:
         with patch(
-            "src.gui.services.group_grammatical_corpus_by_age"
-        ) as mock_group:
+            "src.gui.services.index_grammatical_transcripts"
+        ) as mock_index:
             with patch(
-                "src.gui.services.GrammaticalCategoriesExporter.export"
-            ) as mock_export:
-                with patch("src.gui.services.DataFormatter.format_csv_data_from"):
-                    with patch("src.gui.services.IconicityModel") as mock_model:
+                "src.gui.services.group_grammatical_quarter"
+            ) as mock_group:
+                with patch(
+                    "src.gui.services.GrammaticalCategoriesExporter.begin_export"
+                ):
+                    with patch(
+                        "src.gui.services.GrammaticalCategoriesExporter.export_quarter"
+                    ):
                         with patch(
-                            "src.gui.services._compute_type_plot_stats"
-                        ) as mock_stats:
+                            "src.gui.services.GrammaticalCategoriesExporter.finish_export"
+                        ) as mock_finish:
                             with patch(
-                                "src.gui.services._generate_type_plots"
-                            ) as mock_plots:
-                                mock_load_corpus_data.return_value = {
-                                    "Corpora_modified": {"Post": {}}
-                                }
-                                mock_group.return_value = {"01Y01Q": {}}
-                                mock_export.return_value = {"children": {}}
-                                mock_model.return_value = object()
-                                mock_stats.return_value = (
-                                    {"total": {}},
-                                    {"01Y01Q": {}},
-                                )
-                                mock_plots.return_value = {"plots_dir": "ignored"}
+                                "src.gui.services.DataFormatter.format_csv_data_from"
+                            ):
+                                with patch(
+                                    "src.gui.services.IconicityModel"
+                                ) as mock_model:
+                                    with patch(
+                                        "src.gui.services._accumulate_quarter_plot_stats"
+                                    ):
+                                        with patch(
+                                            "src.gui.services._finalize_type_plot_stats"
+                                        ) as mock_stats:
+                                            with patch(
+                                                "src.gui.services._generate_type_plots"
+                                            ) as mock_plots:
+                                                mock_load_corpus_data.return_value = {
+                                                    "Corpora_modified": {"Post": {}}
+                                                }
+                                                mock_index.return_value = (
+                                                    [("file", "01Y01Q")],
+                                                    ["01Y01Q"],
+                                                )
+                                                mock_group.return_value = {
+                                                    "01Y01Q": {"children_data": {}}
+                                                }
+                                                mock_finish.return_value = {
+                                                    "children": {}
+                                                }
+                                                mock_model.return_value = object()
+                                                mock_stats.return_value = (
+                                                    {"total": {}},
+                                                    {"01Y01Q": {}},
+                                                )
+                                                mock_plots.return_value = {
+                                                    "plots_dir": "ignored"
+                                                }
 
-                                run_types_analysis(
-                                    "Corpora_modified",
-                                    output_dir="output_types",
-                                    generate_plots=True,
-                                    type_count_mode=TYPE_COUNT_ONLY_ONCE,
-                                )
+                                                run_types_analysis(
+                                                    "Corpora_modified",
+                                                    output_dir="output_types",
+                                                    generate_plots=True,
+                                                    type_count_mode=TYPE_COUNT_ONLY_ONCE,
+                                                )
 
     mock_plots.assert_called_once_with(
         None,
@@ -429,6 +533,211 @@ def test_plot_directory_names_drop_empty_and_unknown_count_modes():
     assert _type_count_mode_label(TYPE_COUNT_ONLY_ONCE) == "Only once"
     assert _type_count_mode_label(TYPE_COUNT_WITH_REPETITIONS) == "With repetitions"
     assert _type_count_mode_label("other") == "With repetitions"
+
+
+def test_quarter_plot_stats_match_the_full_grouped_corpus():
+    grouped_data = {
+        "01Y01Q": {
+            "children_data": {
+                "1": {"category": "noun", "lemma": "ball", "count": 2},
+            },
+            "adults_data": {
+                "1": {"category": "verb", "lemma": "look", "count": 1},
+            },
+        },
+        "01Y02Q": {
+            "children_data": {
+                "1": {"category": "adj", "lemma": "big", "count": 1},
+            },
+            "adults_data": {},
+        },
+    }
+
+    class FakeIconicityModel:
+        def get_all_word_data(self):
+            return {"ball": {"rating": 3.3}, "look": {"rating": 5.6}}
+
+    model = FakeIconicityModel()
+    accumulator = _new_type_plot_accumulator()
+    for quarter, quarter_data in grouped_data.items():
+        _accumulate_quarter_plot_stats(
+            accumulator,
+            quarter,
+            quarter_data,
+            model,
+            TYPE_COUNT_WITH_REPETITIONS,
+        )
+
+    streamed_stats, streamed_total = _finalize_type_plot_stats(
+        accumulator,
+        model,
+        categories_to_plot=["noun", "adj"],
+    )
+    full_total = create_grammatical_type_stats(grouped_data, model)
+    full_by_category = create_grammatical_type_stats_by_category(
+        grouped_data,
+        model,
+    )
+
+    assert streamed_total == full_total
+    assert streamed_stats["total"] == full_total
+    assert streamed_stats["noun"] == {
+        "01Y01Q": full_by_category["noun"]["01Y01Q"],
+        "01Y02Q": empty_type_plot_group_stats(model),
+    }
+    assert streamed_stats["adj"]["01Y01Q"]["children"]["total_words"] == 0
+    assert "verb" not in streamed_stats
+
+
+def test_run_types_analysis_skips_quarters_without_grouped_rows():
+    with patch("src.gui.services.load_corpus_data") as mock_load_corpus_data:
+        with patch(
+            "src.gui.services.index_grammatical_transcripts"
+        ) as mock_index:
+            with patch(
+                "src.gui.services.group_grammatical_quarter"
+            ) as mock_group:
+                with patch(
+                    "src.gui.services.GrammaticalCategoriesExporter.begin_export"
+                ):
+                    with patch(
+                        "src.gui.services.GrammaticalCategoriesExporter.export_quarter"
+                    ) as mock_export_quarter:
+                        with patch(
+                            "src.gui.services.GrammaticalCategoriesExporter.finish_export"
+                        ) as mock_finish:
+                            with patch(
+                                "src.gui.services.DataFormatter.format_csv_data_from"
+                            ):
+                                with patch("src.gui.services.IconicityModel"):
+                                    with patch(
+                                        "src.gui.services._accumulate_quarter_plot_stats"
+                                    ) as mock_accumulate:
+                                        with patch(
+                                            "src.gui.services._finalize_type_plot_stats",
+                                            return_value=({"total": {}}, {}),
+                                        ):
+                                            with patch(
+                                                "src.gui.services._generate_type_plots",
+                                                return_value={"plots_dir": "plots"},
+                                            ):
+                                                mock_load_corpus_data.return_value = {
+                                                    "Corpora_modified": {"Post": {}}
+                                                }
+                                                mock_index.return_value = (
+                                                    [("file", "01Y01Q")],
+                                                    ["01Y01Q", "01Y02Q"],
+                                                )
+                                                mock_group.side_effect = [
+                                                    {},
+                                                    {"01Y02Q": {"children_data": {}}},
+                                                ]
+                                                mock_finish.return_value = {
+                                                    "children": {}
+                                                }
+
+                                                run_types_analysis(
+                                                    "Corpora_modified",
+                                                    output_dir="output_types",
+                                                    generate_plots=True,
+                                                    plots_dir="plots",
+                                                )
+
+    mock_export_quarter.assert_called_once_with(
+        "01Y02Q",
+        {"children_data": {}},
+        release_quarter=True,
+    )
+    mock_accumulate.assert_called_once()
+
+
+def test_run_types_analysis_reprocesses_unfiltered_quarters_for_category_plots():
+    with patch("src.gui.services.load_corpus_data") as mock_load_corpus_data:
+        with patch(
+            "src.gui.services.index_grammatical_transcripts"
+        ) as mock_index:
+            with patch(
+                "src.gui.services.group_grammatical_quarter"
+            ) as mock_group:
+                with patch(
+                    "src.gui.services.GrammaticalCategoriesExporter.begin_export"
+                ):
+                    with patch(
+                        "src.gui.services.GrammaticalCategoriesExporter.export_quarter"
+                    ):
+                        with patch(
+                            "src.gui.services.GrammaticalCategoriesExporter.finish_export",
+                            return_value={"children": {}},
+                        ):
+                            with patch(
+                                "src.gui.services.DataFormatter.format_csv_data_from"
+                            ):
+                                with patch("src.gui.services.IconicityModel"):
+                                    with patch(
+                                        "src.gui.services._accumulate_quarter_plot_stats"
+                                    ) as mock_accumulate:
+                                        with patch(
+                                            "src.gui.services._finalize_type_plot_stats",
+                                            return_value=({"total": {}}, {}),
+                                        ):
+                                            with patch(
+                                                "src.gui.services._generate_type_plots",
+                                                return_value={"plots_dir": "plots"},
+                                            ):
+                                                mock_load_corpus_data.return_value = {
+                                                    "Corpora_modified": {"Post": {}}
+                                                }
+                                                mock_index.return_value = (
+                                                    [("file", "01Y01Q")],
+                                                    ["01Y01Q", "01Y02Q"],
+                                                )
+                                                mock_group.side_effect = [
+                                                    {
+                                                        "01Y01Q": {
+                                                            "children_data": {}
+                                                        }
+                                                    },
+                                                    {
+                                                        "01Y02Q": {
+                                                            "children_data": {}
+                                                        }
+                                                    },
+                                                    {},
+                                                    {
+                                                        "01Y02Q": {
+                                                            "children_data": {}
+                                                        }
+                                                    },
+                                                ]
+
+                                                run_types_analysis(
+                                                    "Corpora_modified",
+                                                    categories=["noun"],
+                                                    output_dir="output_types",
+                                                    generate_plots=True,
+                                                    plots_dir="plots",
+                                                )
+
+    mock_accumulate.assert_called_once()
+
+
+def test_generate_type_plots_uses_precomputed_plot_stats(tmp_path):
+    with patch(
+        "src.visualization.data_analysis_plotter.DataAnalysisPlotter"
+    ) as plotter_cls:
+        plotter_cls.return_value.plot_iconicity_distribution_scopes_by_age_group.return_value = [
+            "total.png"
+        ]
+
+        result = _generate_type_plots(
+            None,
+            object(),
+            plots_dir=str(tmp_path / "plots"),
+            plot_stats=({"total": {"01Y01Q": {}}}, {"01Y01Q": {}}),
+        )
+
+    assert result["files"] == ["total.png"]
+    plotter_cls.return_value.plot_iconicity_distribution_scopes_by_age_group.assert_called_once()
 
 
 def test_run_rated_export_returns_the_source_and_output(monkeypatch):

@@ -9,6 +9,7 @@ from src.analysis.grammatical_type_analysis import (
     collect_grouped_grammatical_categories,
     create_grammatical_type_stats,
     create_grammatical_type_stats_by_category,
+    empty_type_plot_group_stats,
 )
 
 
@@ -186,6 +187,18 @@ def test_create_grammatical_type_stats_by_category_can_ignore_repetition_counts(
     assert by_category["verb"]["01Y01Q"]["children"]["total_words"] == 1
     assert by_category["noun"]["01Y01Q"]["children"]["iconic_words"]["ball"]["count"] == 1
     assert by_category["verb"]["01Y01Q"]["children"]["iconic_words"]["ball"]["count"] == 1
+
+
+def test_empty_type_plot_group_stats_has_zero_counts_for_adults_and_children():
+    model = FakeIconicityModel({"ball": {"rating": 3.3}})
+
+    stats = empty_type_plot_group_stats(model)
+
+    assert set(stats) == {"adults", "children"}
+    assert stats["adults"]["total_words"] == 0
+    assert stats["children"]["total_words"] == 0
+    assert stats["adults"]["iconic_words"] == {}
+    assert stats["children"]["non_iconic_words"] == {}
 
 
 def test_print_functions_emit_summary(capsys):

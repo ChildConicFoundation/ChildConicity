@@ -14,21 +14,31 @@ class GrammaticalCategoriesExporter:
         self.output_dir = Path(output_dir)
 
     def export(self, grouped_data, release_quarters=False):
-        from src.quarterly_samples.grouping import release_grouped_quarter_rows
+        self.begin_export()
+        for quarter, quarter_data in sorted(grouped_data.items()):
+            self.export_quarter(
+                quarter,
+                quarter_data,
+                release_quarter=release_quarters,
+            )
+        return self.finish_export()
 
-        outputs = {
+    def begin_export(self):
+        self._speaker_groups = ("adults", "children", "other_children")
+        self._outputs = {
             "adults": {"Raw": {}, "WordCount": {}},
             "children": {"Raw": {}, "WordCount": {}},
             "other_children": {"Raw": {}, "WordCount": {}},
         }
-        speaker_groups = ("adults", "children", "other_children")
-        export_dirs = {}
-        raw_summary_rows = {speaker_group: [] for speaker_group in speaker_groups}
-        word_count_summary_rows = {
-            speaker_group: [] for speaker_group in speaker_groups
+        self._export_dirs = {}
+        self._raw_summary_rows = {
+            speaker_group: [] for speaker_group in self._speaker_groups
+        }
+        self._word_count_summary_rows = {
+            speaker_group: [] for speaker_group in self._speaker_groups
         }
 
-        for speaker_group in speaker_groups:
+        for speaker_group in self._speaker_groups:
             group_dir = self.output_dir / speaker_group
             group_dir.mkdir(parents=True, exist_ok=True)
             self._clear_previous_exports(group_dir)
@@ -36,43 +46,49 @@ class GrammaticalCategoriesExporter:
             word_count_dir = group_dir / "WordCount"
             raw_dir.mkdir(parents=True, exist_ok=True)
             word_count_dir.mkdir(parents=True, exist_ok=True)
-            export_dirs[speaker_group] = {
+            self._export_dirs[speaker_group] = {
                 "raw": raw_dir,
                 "word_count": word_count_dir,
             }
 
-        for quarter, quarter_data in sorted(grouped_data.items()):
-            for speaker_group in speaker_groups:
-                self._export_quarter_speaker_group(
-                    quarter,
-                    quarter_data,
-                    speaker_group,
-                    export_dirs[speaker_group],
-                    outputs,
-                    raw_summary_rows[speaker_group],
-                    word_count_summary_rows[speaker_group],
-                )
+    def export_quarter(self, quarter, quarter_data, release_quarter=False):
+        from src.quarterly_samples.grouping import release_grouped_quarter_rows
 
-            if release_quarters:
-                release_grouped_quarter_rows(quarter_data)
-                gc.collect()
+        for speaker_group in self._speaker_groups:
+            self._export_quarter_speaker_group(
+                quarter,
+                quarter_data,
+                speaker_group,
+                self._export_dirs[speaker_group],
+                self._outputs,
+                self._raw_summary_rows[speaker_group],
+                self._word_count_summary_rows[speaker_group],
+            )
 
-        for speaker_group in speaker_groups:
-            raw_dir = export_dirs[speaker_group]["raw"]
-            word_count_dir = export_dirs[speaker_group]["word_count"]
+        if release_quarter:
+            release_grouped_quarter_rows(quarter_data)
+            gc.collect()
+
+    def finish_export(self):
+        for speaker_group in self._speaker_groups:
+            raw_dir = self._export_dirs[speaker_group]["raw"]
+            word_count_dir = self._export_dirs[speaker_group]["word_count"]
             raw_summary_path = raw_dir / "summary.csv"
-            self._write_summary_csv(raw_summary_path, raw_summary_rows[speaker_group])
-            outputs[speaker_group]["Raw"]["summary"] = str(raw_summary_path)
+            self._write_summary_csv(
+                raw_summary_path, self._raw_summary_rows[speaker_group]
+            )
+            self._outputs[speaker_group]["Raw"]["summary"] = str(raw_summary_path)
 
             word_count_summary_path = word_count_dir / "summary.csv"
             self._write_word_count_summary_csv(
-                word_count_summary_path, word_count_summary_rows[speaker_group]
+                word_count_summary_path,
+                self._word_count_summary_rows[speaker_group],
             )
-            outputs[speaker_group]["WordCount"]["summary"] = str(
+            self._outputs[speaker_group]["WordCount"]["summary"] = str(
                 word_count_summary_path
             )
 
-        return outputs
+        return self._outputs
 
     def _export_quarter_speaker_group(
         self,

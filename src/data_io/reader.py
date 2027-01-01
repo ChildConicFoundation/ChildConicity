@@ -45,6 +45,19 @@ class Reader:
             print(f"Error reading CSV file: {str(e)}")
             return None
 
+    def read_child_age(self, file_path):
+        """Reads only the child age, without keeping the transcript."""
+        try:
+            with open(file_path, "r", encoding="utf-8") as file:
+                content = file.read()
+            return self._extract_child_age(content)
+        except FileNotFoundError:
+            print(f"Error: File not found: {file_path}")
+            return None
+        except Exception as e:
+            print(f"Error reading .cha file: {str(e)}")
+            return None
+
     def read_cha(self, file_path):
         """
         Reads a .cha file and converts it to a structured format.

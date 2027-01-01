@@ -6,6 +6,8 @@ from src.data_io.grammatical_formatter import GrammaticalDataFormatter
 from src.data_io.grammatical_corpus_processing import (
     collect_grammatical_categories,
     group_grammatical_corpus_by_age,
+    group_grammatical_quarter,
+    index_grammatical_transcripts,
     process_grammatical_data_with_formatter,
     run_grammatical_pipeline,
 )
@@ -355,6 +357,54 @@ def test_streaming_group_matches_process_then_group(tmp_path):
     assert grouped_from_stream["01Y02Q"]["mlu_stats"] == grouped_from_tree["01Y02Q"][
         "mlu_stats"
     ]
+
+
+def test_group_grammatical_quarter_keeps_only_the_requested_quarter(tmp_path):
+    first_path = tmp_path / "first.cha"
+    second_path = tmp_path / "second.cha"
+    first_path.write_text(
+        """
+@UTF8
+@Languages:\teng
+@ChildAge: 1 years 06 months 00 days
+@ChildName: Kid
+*CHI:\tball . \x15131_1537\x15
+%mor:\tnoun|ball .
+""".strip(),
+        encoding="utf-8",
+    )
+    second_path.write_text(
+        """
+@UTF8
+@Languages:\teng
+@ChildAge: 2 years 01 months 00 days
+@ChildName: Kid
+*CHI:\tdoggie . \x15131_1537\x15
+%mor:\tnoun|doggie .
+""".strip(),
+        encoding="utf-8",
+    )
+
+    corpus_data = {
+        "Corpora_modified": {
+            "Post": {
+                "Lew": {
+                    "files": [
+                        {"metadata": {"file_path": str(first_path)}},
+                        {"metadata": {"file_path": str(second_path)}},
+                    ]
+                }
+            }
+        }
+    }
+
+    indexed_files, quarters = index_grammatical_transcripts(corpus_data)
+    grouped = group_grammatical_quarter(indexed_files, "01Y02Q")
+
+    assert quarters == ["01Y02Q", "02Y01Q"]
+    assert list(grouped) == ["01Y02Q"]
+    assert grouped["01Y02Q"]["children_data"]["1"]["lemma"] == "ball"
+    assert "02Y01Q" not in grouped
 
 
 def test_grammatical_exporter_exports_grouped_rows(tmp_path):

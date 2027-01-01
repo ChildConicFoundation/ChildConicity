@@ -22,7 +22,7 @@ from src.data_io.corpus_selection import (
 )
 from src.data_io.data_formatter import DataFormatter
 from src.data_io.grammatical_corpus_processing import (
-    process_grammatical_data_with_formatter,
+    group_grammatical_corpus_by_age,
     run_grammatical_pipeline,
 )
 from src.quarterly_samples import ValidWordsStatsExporter, group_data_by_age
@@ -181,12 +181,7 @@ def run_types_analysis(
         )
         del grouped_data_for_plots
         _collect_garbage()
-        processed_data_for_plots = process_grammatical_data_with_formatter(corpus_data)
-        grouped_data_for_plots = group_data_by_age(
-            processed_data_for_plots,
-            release_source=True,
-        )
-        del processed_data_for_plots
+        grouped_data_for_plots = group_grammatical_corpus_by_age(corpus_data)
         _collect_garbage()
 
     result = result.copy()

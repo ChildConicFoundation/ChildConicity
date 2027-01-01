@@ -47,84 +47,99 @@ def group_data_by_age(processed_data, release_source=False):
                 continue
 
             for file in child_data["files"]:
-                file_path = file["metadata"]["file_path"]
-
-                if file_path in processed_files:
-                    continue
-                processed_files.add(file_path)
-
-                age = file["metadata"].get("child_age", "")
-                if not age:
-                    continue
-
-                age_quarter = get_age_quarter(age)
-
-                if age_quarter not in data_grouped_by_age:
-                    data_grouped_by_age[age_quarter] = {
-                        "children_data": {},
-                        "other_children_data": {},
-                        "adults_data": {},
-                        "mlu_stats": _empty_mlu_stats(),
-                        "files": [],
-                    }
-
-                child_base = len(data_grouped_by_age[age_quarter]["children_data"])
-                other_child_base = len(
-                    data_grouped_by_age[age_quarter]["other_children_data"]
-                )
-                adult_base = len(data_grouped_by_age[age_quarter]["adults_data"])
-
-                _move_speaker_entries(
-                    file["children_data"],
-                    data_grouped_by_age[age_quarter]["children_data"],
-                    file["metadata"],
-                    child_base,
+                add_processed_file_to_age_groups(
+                    data_grouped_by_age,
+                    processed_files,
+                    file,
                     release_source,
-                )
-                _move_speaker_entries(
-                    file.get("other_children_data", {}),
-                    data_grouped_by_age[age_quarter]["other_children_data"],
-                    file["metadata"],
-                    other_child_base,
-                    release_source,
-                )
-                _move_speaker_entries(
-                    file["adults_data"],
-                    data_grouped_by_age[age_quarter]["adults_data"],
-                    file["metadata"],
-                    adult_base,
-                    release_source,
-                )
-
-                _add_mlu_stats(
-                    data_grouped_by_age[age_quarter]["mlu_stats"],
-                    file["metadata"].get("mlu_stats", {}),
-                )
-
-                child_example = _build_entry_example(
-                    file["children_data"], "No child utterances"
-                )
-                other_child_example = _build_entry_example(
-                    file.get("other_children_data", {}),
-                    "No other-child utterances",
-                )
-                adult_example = _build_entry_example(
-                    file["adults_data"], "No adult utterances"
-                )
-
-                data_grouped_by_age[age_quarter]["files"].append(
-                    {
-                        "file_path": file_path,
-                        "child_name": file["metadata"].get("child_name", "N/A"),
-                        "child_age": age,
-                        "age_group": age_quarter,
-                        "child_example": child_example,
-                        "other_child_example": other_child_example,
-                        "adult_example": adult_example,
-                    }
                 )
 
     return data_grouped_by_age
+
+
+def add_processed_file_to_age_groups(
+    data_grouped_by_age,
+    processed_files,
+    file,
+    release_source=False,
+):
+    """Move one processed transcript into its age quarter."""
+    file_path = file["metadata"]["file_path"]
+
+    if file_path in processed_files:
+        return
+    processed_files.add(file_path)
+
+    age = file["metadata"].get("child_age", "")
+    if not age:
+        return
+
+    age_quarter = get_age_quarter(age)
+
+    if age_quarter not in data_grouped_by_age:
+        data_grouped_by_age[age_quarter] = {
+            "children_data": {},
+            "other_children_data": {},
+            "adults_data": {},
+            "mlu_stats": _empty_mlu_stats(),
+            "files": [],
+        }
+
+    child_base = len(data_grouped_by_age[age_quarter]["children_data"])
+    other_child_base = len(
+        data_grouped_by_age[age_quarter]["other_children_data"]
+    )
+    adult_base = len(data_grouped_by_age[age_quarter]["adults_data"])
+
+    _move_speaker_entries(
+        file["children_data"],
+        data_grouped_by_age[age_quarter]["children_data"],
+        file["metadata"],
+        child_base,
+        release_source,
+    )
+    _move_speaker_entries(
+        file.get("other_children_data", {}),
+        data_grouped_by_age[age_quarter]["other_children_data"],
+        file["metadata"],
+        other_child_base,
+        release_source,
+    )
+    _move_speaker_entries(
+        file["adults_data"],
+        data_grouped_by_age[age_quarter]["adults_data"],
+        file["metadata"],
+        adult_base,
+        release_source,
+    )
+
+    _add_mlu_stats(
+        data_grouped_by_age[age_quarter]["mlu_stats"],
+        file["metadata"].get("mlu_stats", {}),
+    )
+
+    child_example = _build_entry_example(
+        file["children_data"], "No child utterances"
+    )
+    other_child_example = _build_entry_example(
+        file.get("other_children_data", {}),
+        "No other-child utterances",
+    )
+    adult_example = _build_entry_example(
+        file["adults_data"], "No adult utterances"
+    )
+
+    data_grouped_by_age[age_quarter]["files"].append(
+        {
+            "file_path": file_path,
+            "child_name": file["metadata"].get("child_name", "N/A"),
+            "child_age": age,
+            "age_group": age_quarter,
+            "child_example": child_example,
+            "other_child_example": other_child_example,
+            "adult_example": adult_example,
+        }
+    )
 
 
 def _move_speaker_entries(source, destination, metadata, key_base, release_source):

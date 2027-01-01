@@ -5,6 +5,7 @@ from pathlib import Path
 from src.data_io.grammatical_formatter import GrammaticalDataFormatter
 from src.data_io.grammatical_corpus_processing import (
     collect_grammatical_categories,
+    group_grammatical_corpus_by_age,
     process_grammatical_data_with_formatter,
     run_grammatical_pipeline,
 )
@@ -290,13 +291,64 @@ def test_run_grammatical_pipeline_exports_filtered_data(tmp_path):
     assert len(grouped_quarter["children_data"]) == 1
     assert len(grouped_quarter["other_children_data"]) == 0
     assert len(grouped_quarter["adults_data"]) == 1
-    assert result["processed_data"]["Corpora_modified"]["Post"]["Lew"]["files"][0][
-        "children_data"
-    ] == {}
+    assert "processed_data" not in result
     assert "Raw" in result["outputs"]["children"]
     assert word_count_payload["MLU_index"] == 2.0
     assert word_count_payload["mlu_morpheme_count"] == 2
     assert word_count_payload["mlu_utterance_count"] == 1
+
+
+def test_streaming_group_matches_process_then_group(tmp_path):
+    file_path = tmp_path / "sample_stream.cha"
+    file_path.write_text(
+        """
+@UTF8
+@Languages:\teng
+@ChildAge: 1 years 06 months 00 days
+@ChildName: Kid
+*MOT:\tpull ball up ! \x15131_1537\x15
+%mor:\tverb|pull-Fin-Imp-S noun|ball adp|up !
+*CHI:\tball up . \x15131_1537\x15
+%mor:\tnoun|ball adp|up .
+""".strip(),
+        encoding="utf-8",
+    )
+
+    corpus_data = {
+        "Corpora_modified": {
+            "Post": {
+                "Lew": {
+                    "files": [
+                        {
+                            "metadata": {
+                                "file_path": str(file_path),
+                                "child_age": "1 years 06 months 00 days",
+                                "child_name": "Kid",
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+
+    processed_data = process_grammatical_data_with_formatter(
+        corpus_data, grammatical_categories=["noun"]
+    )
+    grouped_from_tree = group_data_by_age(processed_data, release_source=True)
+    grouped_from_stream = group_grammatical_corpus_by_age(
+        corpus_data, grammatical_categories=["noun"]
+    )
+
+    assert grouped_from_stream["01Y02Q"]["children_data"] == grouped_from_tree[
+        "01Y02Q"
+    ]["children_data"]
+    assert grouped_from_stream["01Y02Q"]["adults_data"] == grouped_from_tree[
+        "01Y02Q"
+    ]["adults_data"]
+    assert grouped_from_stream["01Y02Q"]["mlu_stats"] == grouped_from_tree["01Y02Q"][
+        "mlu_stats"
+    ]
 
 
 def test_grammatical_exporter_exports_grouped_rows(tmp_path):

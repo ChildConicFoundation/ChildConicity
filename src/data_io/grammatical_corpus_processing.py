@@ -26,26 +26,55 @@ def process_grammatical_data_with_formatter(
     return result
 
 
+def group_grammatical_corpus_by_age(corpus_data, grammatical_categories=None):
+    """Read each transcript, move its tokens into the matching quarter, then drop it."""
+    from src.quarterly_samples.grouping import add_processed_file_to_age_groups
+
+    corpus_data = require_corpus_data_root(corpus_data)
+    grouped_data = {}
+    processed_files = set()
+    formatter = GrammaticalDataFormatter(grammatical_categories=grammatical_categories)
+
+    for _, corpus_data_current in _iter_target_corpora(corpus_data):
+        for _, content in corpus_data_current.items():
+            if not isinstance(content, dict) or "files" not in content:
+                continue
+
+            for file in content["files"]:
+                processed_file = _process_file(file, formatter)
+                if processed_file is None:
+                    continue
+
+                add_processed_file_to_age_groups(
+                    grouped_data,
+                    processed_files,
+                    processed_file,
+                    release_source=True,
+                )
+                processed_file["children_data"] = None
+                processed_file["other_children_data"] = None
+                processed_file["adults_data"] = None
+                processed_file["metadata"] = None
+                formatter.reader.data = None
+
+    return grouped_data
+
+
 def run_grammatical_pipeline(
     corpus_data, output_dir, grammatical_categories=None, exporter_class=None
 ):
-    from src.quarterly_samples import (
-        GrammaticalCategoriesExporter,
-        group_data_by_age,
-    )
+    from src.quarterly_samples import GrammaticalCategoriesExporter
 
     if exporter_class is None:
         exporter_class = GrammaticalCategoriesExporter
 
-    processed_data = process_grammatical_data_with_formatter(
+    grouped_data = group_grammatical_corpus_by_age(
         corpus_data,
         grammatical_categories=grammatical_categories,
     )
-    grouped_data = group_data_by_age(processed_data, release_source=True)
     outputs = exporter_class(output_dir).export(grouped_data)
 
     return {
-        "processed_data": processed_data,
         "grouped_data": grouped_data,
         "outputs": outputs,
     }

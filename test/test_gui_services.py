@@ -163,37 +163,29 @@ def test_run_types_analysis_uses_category_named_plots_dir_by_default():
     with patch("src.gui.services.load_corpus_data") as mock_load_corpus_data:
         with patch("src.gui.services.run_grammatical_pipeline") as mock_run_pipeline:
             with patch(
-                "src.gui.services.process_grammatical_data_with_formatter"
-            ) as mock_process_all_categories:
-                with patch("src.gui.services.group_data_by_age") as mock_group:
-                    with patch("src.gui.services.DataFormatter.format_csv_data_from"):
-                        with patch("src.gui.services.IconicityModel") as mock_model:
-                            with patch("src.gui.services._generate_type_plots") as mock_plots:
-                                corpus_data = {"Corpora_modified": {"Post": {}}}
-                                mock_load_corpus_data.return_value = corpus_data
-                                mock_run_pipeline.return_value = {
-                                    "grouped_data": {"filtered": True},
-                                    "outputs": {"children": {}},
-                                }
-                                mock_process_all_categories.return_value = {
-                                    "processed": "all_categories"
-                                }
-                                mock_group.return_value = {"all_categories": True}
-                                mock_model.return_value = object()
-                                mock_plots.return_value = {"plots_dir": "ignored"}
+                "src.gui.services.group_grammatical_corpus_by_age"
+            ) as mock_group:
+                with patch("src.gui.services.DataFormatter.format_csv_data_from"):
+                    with patch("src.gui.services.IconicityModel") as mock_model:
+                        with patch("src.gui.services._generate_type_plots") as mock_plots:
+                            corpus_data = {"Corpora_modified": {"Post": {}}}
+                            mock_load_corpus_data.return_value = corpus_data
+                            mock_run_pipeline.return_value = {
+                                "grouped_data": {"filtered": True},
+                                "outputs": {"children": {}},
+                            }
+                            mock_group.return_value = {"all_categories": True}
+                            mock_model.return_value = object()
+                            mock_plots.return_value = {"plots_dir": "ignored"}
 
-                                run_types_analysis(
-                                    "Corpora_modified",
-                                    categories=["adj", "noun"],
-                                    output_dir="output_types",
-                                    generate_plots=True,
-                                )
+                            run_types_analysis(
+                                "Corpora_modified",
+                                categories=["adj", "noun"],
+                                output_dir="output_types",
+                                generate_plots=True,
+                            )
 
-    mock_process_all_categories.assert_called_once_with(corpus_data)
-    mock_group.assert_called_once_with(
-        {"processed": "all_categories"},
-        release_source=True,
-    )
+    mock_group.assert_called_once_with(corpus_data)
     mock_plots.assert_called_once_with(
         {"all_categories": True},
         mock_model.return_value,

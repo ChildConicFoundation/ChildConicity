@@ -225,6 +225,48 @@ python3 src/gui_analysis_runner.py tokens --processed-root Corpora_modified --re
 - **Idempotent downloads**: ratings and corpora are skipped when already present unless `--force` is used.
 - **Headless by default**: all analysis steps run without a display. Only TalkBank corpus download needs Chrome/Selenium.
 
+### MCP server
+
+Agents that speak the Model Context Protocol can call the same steps as tools. Install the optional `mcp` extra in the virtual environment:
+
+```bash
+pip install -e ".[mcp]"
+```
+
+The client starts the server itself, over stdio. A typical client configuration:
+
+```json
+{
+  "mcpServers": {
+    "childconicity": {
+      "command": "/path/to/ChildConicity/.venv/bin/python",
+      "args": ["-m", "src.mcp_server"],
+      "env": {
+        "CHILDCONICITY_TALKBANK_USER": "your@email",
+        "CHILDCONICITY_TALKBANK_PASSWORD": "your_password"
+      }
+    }
+  }
+}
+```
+
+The `env` block is only needed to download corpora. If you fill it in, do not commit that file.
+
+| Tool | What it runs |
+| --- | --- |
+| `check_preconditions` | The checks listed below |
+| `list_corpora` | Lists the corpora in `Corpora_modified/` |
+| `download_iconicity_ratings` | `src.cli.download_iconicity_ratings` |
+| `download_corpora` | `src.cli.download_corpora` |
+| `normalize_corpora` | `examples/initialize_corpuses.py` |
+| `analyze_types` | `src/gui_analysis_runner.py types`, without plots |
+| `export_rated` | `src/gui_analysis_runner.py rated` |
+
+- Every tool takes `project_root`, the folder that holds the data. It defaults to the folder where the client starts the server, so pass an absolute path.
+- `analyze_types` and `export_rated` return the output folder and the path of the runner summary JSON.
+- `normalize_corpora` needs every supported corpus in `Corpora/` and stops at the first one missing, as the command line does.
+- Each call returns when its step ends. Downloads and full analyses can outlast the tool timeout of some clients; raise it there if needed.
+
 ### Preconditions an agent should verify
 
 1. `iconicity_ratings/iconicity_ratings_cleaned.csv` exists.

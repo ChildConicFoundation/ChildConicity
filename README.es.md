@@ -225,6 +225,48 @@ python3 src/gui_analysis_runner.py tokens --processed-root Corpora_modified --re
 - **Descargas idempotentes**: ratings y corpus se omiten si ya existen, salvo con `--force`.
 - **Headless por defecto**: todos los análisis corren sin pantalla. Solo la descarga de corpus TalkBank requiere Chrome/Selenium.
 
+### Servidor MCP
+
+Los agentes que hablan Model Context Protocol pueden llamar a los mismos pasos como herramientas. Instala el extra opcional `mcp` en el entorno virtual:
+
+```bash
+pip install -e ".[mcp]"
+```
+
+El propio cliente arranca el servidor, por stdio. Una configuración típica de cliente:
+
+```json
+{
+  "mcpServers": {
+    "childconicity": {
+      "command": "/ruta/a/ChildConicity/.venv/bin/python",
+      "args": ["-m", "src.mcp_server"],
+      "env": {
+        "CHILDCONICITY_TALKBANK_USER": "tu@email",
+        "CHILDCONICITY_TALKBANK_PASSWORD": "tu_password"
+      }
+    }
+  }
+}
+```
+
+El bloque `env` solo hace falta para descargar corpus. Si lo rellenas, no subas ese archivo a git.
+
+| Herramienta | Qué ejecuta |
+| --- | --- |
+| `check_preconditions` | Las comprobaciones de la lista de abajo |
+| `list_corpora` | Lista los corpus de `Corpora_modified/` |
+| `download_iconicity_ratings` | `src.cli.download_iconicity_ratings` |
+| `download_corpora` | `src.cli.download_corpora` |
+| `normalize_corpora` | `examples/initialize_corpuses.py` |
+| `analyze_types` | `src/gui_analysis_runner.py types`, sin gráficas |
+| `export_rated` | `src/gui_analysis_runner.py rated` |
+
+- Todas las herramientas aceptan `project_root`, la carpeta que contiene los datos. Por defecto es la carpeta desde la que el cliente arranca el servidor, así que conviene pasar una ruta absoluta.
+- `analyze_types` y `export_rated` devuelven la carpeta de salida y la ruta del JSON resumen del runner.
+- `normalize_corpora` necesita todos los corpus soportados en `Corpora/` y se detiene en el primero que falte, igual que la línea de comandos.
+- Cada llamada responde cuando termina su paso. Las descargas y los análisis completos pueden superar el tiempo de espera de algunos clientes; auméntalo allí si hace falta.
+
 ### Precondiciones que un agente debe comprobar
 
 1. Existe `iconicity_ratings/iconicity_ratings_cleaned.csv`.

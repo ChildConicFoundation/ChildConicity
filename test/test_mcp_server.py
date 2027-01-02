@@ -168,3 +168,37 @@ def test_rejected_talkbank_login_is_an_error(
     message = error_text(call_tool("download_corpora", project_root=str(tmp_path)))
 
     assert "Authentication error: wrong password" in message
+
+
+def test_normalize_corpora_runs_the_existing_initializer(tmp_path, monkeypatch):
+    initializer = "src.corpus_initialization.initializer"
+    normalized = []
+    monkeypatch.setattr(f"{initializer}.SUPPORTED_CORPORA", ("Bates", "Brent"))
+    monkeypatch.setattr(
+        f"{initializer}.normalize",
+        lambda name, source, target: normalized.append((name, source)),
+    )
+    (tmp_path / "Corpora").mkdir()
+
+    result = call_tool("normalize_corpora", project_root=str(tmp_path))
+
+    assert result.structured_content == {
+        "processed_root": str(tmp_path / "Corpora_modified"),
+        "corpora": ["Bates", "Brent"],
+    }
+    assert normalized == [
+        ("Bates", str(tmp_path / "Corpora" / "Bates")),
+        ("Brent", str(tmp_path / "Corpora" / "Brent")),
+    ]
+
+
+def test_normalize_corpora_names_what_is_missing(tmp_path):
+    source = tmp_path / "Corpora"
+    assert f"Original corpora folder not found: {source}" in error_text(
+        call_tool("normalize_corpora", project_root=str(tmp_path))
+    )
+
+    source.mkdir()
+    assert str(source / "ACAD") in error_text(
+        call_tool("normalize_corpora", project_root=str(tmp_path))
+    )

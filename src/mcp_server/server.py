@@ -70,6 +70,15 @@ def build_server():
         with _pipeline_step():
             return mcp_pipeline.download_corpora(project_root, corpora, force)
 
+    @server.tool()
+    def normalize_corpora(project_root: str = ".") -> dict[str, Any]:
+        """Normalize Corpora/ into Corpora_modified/, replacing what is there.
+
+        Every supported corpus must be in Corpora/. It stops at the first one missing.
+        """
+        with _pipeline_step():
+            return mcp_pipeline.normalize_corpora(project_root)
+
     return server
 
 

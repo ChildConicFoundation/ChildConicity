@@ -7,7 +7,6 @@ from contextlib import redirect_stdout
 
 from src.analysis.shared_preconditions import inspect_processed_corpora
 from src.cli.download_corpora import (
-    DEFAULT_OUTPUT_DIR as DEFAULT_SOURCE_DIR,
     resolve_talkbank_credentials,
     run as run_corpora_download,
 )
@@ -15,7 +14,11 @@ from src.cli.download_iconicity_ratings import (
     DEFAULT_OUTPUT_PATH as DEFAULT_RATINGS_PATH,
     download_iconicity_ratings as run_ratings_download,
 )
-from src.corpus_initialization import DEFAULT_OUTPUT_ROOT
+from src.corpus_initialization import (
+    DEFAULT_OUTPUT_ROOT,
+    DEFAULT_SOURCE_ROOT,
+    CorpusInitializer,
+)
 
 
 class _RecordedOutput(io.StringIO):
@@ -52,7 +55,7 @@ def download_iconicity_ratings(project_root=".", force=False):
 
 
 def download_corpora(project_root=".", corpora=None, force=False):
-    output_dir = os.path.join(_resolve_root(project_root), DEFAULT_SOURCE_DIR)
+    output_dir = os.path.join(_resolve_root(project_root), DEFAULT_SOURCE_ROOT)
     email, password = resolve_talkbank_credentials()
     output = _RecordedOutput(sys.stdout)
     with redirect_stdout(output):
@@ -69,3 +72,15 @@ def download_corpora(project_root=".", corpora=None, force=False):
         if line.startswith("ERROR: "):
             raise PermissionError(line.removeprefix("ERROR: "))
     return {"output_dir": output_dir, "not_downloaded": not_downloaded}
+
+
+def normalize_corpora(project_root="."):
+    root = _resolve_root(project_root)
+    source_root = os.path.join(root, DEFAULT_SOURCE_ROOT)
+    if not os.path.isdir(source_root):
+        raise FileNotFoundError(f"Original corpora folder not found: {source_root}")
+    CorpusInitializer(
+        source_root=source_root,
+        output_root=os.path.join(root, DEFAULT_OUTPUT_ROOT),
+    ).initialize_all()
+    return list_corpora(root)

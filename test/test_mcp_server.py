@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import json
 import os
 import sys
@@ -13,6 +14,16 @@ from src.mcp_server import mcp_pipeline
 from src.mcp_server.server import build_server
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@pytest.fixture(autouse=True)
+def release_tk_objects_from_gui_tests():
+    """Free leftover Tk variables here, on the main thread.
+
+    Tools run in a worker thread and the analysis calls gc.collect(). Tk blocks
+    forever when that collection destroys its variables outside the main thread.
+    """
+    gc.collect()
 
 
 def call_tool(name, **arguments):

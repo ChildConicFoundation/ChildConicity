@@ -272,3 +272,35 @@ def test_analyze_types_rejects_missing_inputs_before_writing(analysis_project):
     assert "No processed corpora" in error_text(
         call_tool("analyze_types", project_root=str(empty))
     )
+
+
+def test_export_rated_adds_ratings_to_the_types_export(analysis_project):
+    root = str(analysis_project)
+    ratings = analysis_project / "iconicity_ratings" / "iconicity_ratings_cleaned.csv"
+    assert str(ratings) in error_text(call_tool("export_rated", project_root=root))
+
+    ratings.parent.mkdir()
+    ratings.write_text(
+        "word,n_ratings,n,prop_known,rating,rating_sd\nball,10,10,1.0,3.5,1.2\n",
+        encoding="utf-8",
+    )
+    assert "No types export" in error_text(call_tool("export_rated", project_root=root))
+
+    assert not call_tool("analyze_types", project_root=root).is_error
+    result = call_tool("export_rated", project_root=root)
+
+    output_dir = analysis_project / "rated_quarterly_grammatical_categories"
+    assert result.structured_content == {
+        "output_dir": str(output_dir),
+        "result_file": str(analysis_project / "rated_result.json"),
+    }
+    word_counts = [
+        read_json(path)
+        for path in (output_dir / "children" / "WordCount").glob("*.json")
+    ]
+    rated = {
+        entry["lemma"]: entry["iconicity_rating"]
+        for word_count in word_counts
+        for entry in word_count["lemma_entries"]
+    }
+    assert rated == {"ball": 3.5, "up": None}

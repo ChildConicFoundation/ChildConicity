@@ -8,6 +8,8 @@ from contextlib import redirect_stdout
 from src.analysis.shared_preconditions import (
     inspect_processed_corpora,
     missing_selected_corpora,
+    rated_source_ready,
+    ratings_file_ready,
 )
 from src.cli.download_corpora import (
     resolve_talkbank_credentials,
@@ -22,7 +24,7 @@ from src.corpus_initialization import (
     DEFAULT_SOURCE_ROOT,
     CorpusInitializer,
 )
-from src.gui.services import DEFAULT_TYPES_OUTPUT_DIR
+from src.gui.services import DEFAULT_RATED_OUTPUT_DIR, DEFAULT_TYPES_OUTPUT_DIR
 from src.gui_analysis_runner import main as run_analysis
 
 
@@ -110,6 +112,24 @@ def analyze_types(project_root=".", corpora=None, categories=None):
         DEFAULT_TYPES_OUTPUT_DIR,
         *(f"--corpus={name}" for name in corpora or []),
         *(f"--category={name}" for name in categories or []),
+    )
+
+
+def export_rated(project_root="."):
+    root = _resolve_root(project_root)
+    ratings_path = os.path.join(root, DEFAULT_RATINGS_PATH)
+    if not ratings_file_ready(ratings_path):
+        raise FileNotFoundError(f"Iconicity ratings not found: {ratings_path}")
+    source_dir = os.path.join(root, DEFAULT_TYPES_OUTPUT_DIR)
+    if not rated_source_ready(source_dir):
+        raise FileNotFoundError(f"No types export with WordCount data in {source_dir}")
+
+    return _run_analysis(
+        root,
+        "rated",
+        source_dir,
+        DEFAULT_RATED_OUTPUT_DIR,
+        f"--iconicity-csv={ratings_path}",
     )
 
 

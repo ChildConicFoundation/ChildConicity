@@ -93,6 +93,12 @@ def build_server():
         with _pipeline_step():
             return mcp_pipeline.analyze_types(project_root, corpora, categories)
 
+    @server.tool()
+    def export_rated(project_root: str = ".") -> dict[str, Any]:
+        """Add iconicity ratings to the types export. Needs a previous analyze_types run."""
+        with _pipeline_step():
+            return mcp_pipeline.export_rated(project_root)
+
     return server
 
 

@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 import sys
 
@@ -201,4 +202,73 @@ def test_normalize_corpora_names_what_is_missing(tmp_path):
     source.mkdir()
     assert str(source / "ACAD") in error_text(
         call_tool("normalize_corpora", project_root=str(tmp_path))
+    )
+
+
+TRANSCRIPT = """@UTF8
+@Languages:\teng
+@ChildAge: 1 years 06 months 00 days
+@ChildName: Kid
+*MOT:\tpull ball up ! \x15131_1537\x15
+%mor:\tverb|pull-Fin-Imp-S noun|ball adp|up !
+*CHI:\tball up . \x15131_1537\x15
+%mor:\tnoun|ball adp|up .
+"""
+
+
+@pytest.fixture
+def analysis_project(tmp_path):
+    child = tmp_path / "Corpora_modified" / "Post" / "Lew"
+    child.mkdir(parents=True)
+    (child / "session.cha").write_text(TRANSCRIPT, encoding="utf-8")
+    return tmp_path
+
+
+def read_json(path):
+    with open(path, encoding="utf-8") as file:
+        return json.load(file)
+
+
+def test_analyze_types_exports_and_lists_its_files(analysis_project):
+    result = call_tool(
+        "analyze_types",
+        project_root=str(analysis_project),
+        corpora=["Post"],
+        categories=["noun"],
+    )
+
+    assert not result.is_error
+    assert result.structured_content == {
+        "output_dir": str(analysis_project / "quarterly_grammatical_categories"),
+        "result_file": str(analysis_project / "types_result.json"),
+    }
+    outputs = read_json(result.structured_content["result_file"])["outputs"]
+    children = read_json(outputs["children"]["Raw"]["01Y02Q"]["json"])
+    assert children["total_rows"] == 1
+
+
+def test_empty_selections_mean_everything(analysis_project):
+    result = call_tool(
+        "analyze_types", project_root=str(analysis_project), corpora=[], categories=[]
+    )
+
+    outputs = read_json(result.structured_content["result_file"])["outputs"]
+    children = read_json(outputs["children"]["Raw"]["01Y02Q"]["json"])
+    assert children["total_rows"] == 2
+
+
+def test_analyze_types_rejects_missing_inputs_before_writing(analysis_project):
+    message = error_text(
+        call_tool(
+            "analyze_types", project_root=str(analysis_project), corpora=["Brent"]
+        )
+    )
+
+    assert "Brent" in message
+    assert not (analysis_project / "quarterly_grammatical_categories").exists()
+
+    empty = analysis_project / "empty"
+    (empty / "Corpora_modified").mkdir(parents=True)
+    assert "No processed corpora" in error_text(
+        call_tool("analyze_types", project_root=str(empty))
     )

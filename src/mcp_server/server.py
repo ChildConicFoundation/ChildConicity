@@ -79,6 +79,20 @@ def build_server():
         with _pipeline_step():
             return mcp_pipeline.normalize_corpora(project_root)
 
+    @server.tool()
+    def analyze_types(
+        project_root: str = ".",
+        corpora: list[str] | None = None,
+        categories: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Export grammatical categories by age quarter, replacing the previous export.
+
+        Omit corpora or categories to use all of them. result_file is a JSON
+        listing every generated file.
+        """
+        with _pipeline_step():
+            return mcp_pipeline.analyze_types(project_root, corpora, categories)
+
     return server
 
 

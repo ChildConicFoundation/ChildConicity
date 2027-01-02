@@ -5,7 +5,10 @@ import os
 import sys
 from contextlib import redirect_stdout
 
-from src.analysis.shared_preconditions import inspect_processed_corpora
+from src.analysis.shared_preconditions import (
+    inspect_processed_corpora,
+    missing_selected_corpora,
+)
 from src.cli.download_corpora import (
     resolve_talkbank_credentials,
     run as run_corpora_download,
@@ -19,6 +22,8 @@ from src.corpus_initialization import (
     DEFAULT_SOURCE_ROOT,
     CorpusInitializer,
 )
+from src.gui.services import DEFAULT_TYPES_OUTPUT_DIR
+from src.gui_analysis_runner import main as run_analysis
 
 
 class _RecordedOutput(io.StringIO):
@@ -84,3 +89,41 @@ def normalize_corpora(project_root="."):
         output_root=os.path.join(root, DEFAULT_OUTPUT_ROOT),
     ).initialize_all()
     return list_corpora(root)
+
+
+def analyze_types(project_root=".", corpora=None, categories=None):
+    root = _resolve_root(project_root)
+    processed = list_corpora(root)
+    processed_root = processed["processed_root"]
+    if not processed["corpora"]:
+        raise FileNotFoundError(f"No processed corpora in {processed_root}")
+    missing = missing_selected_corpora(
+        processed_root, corpora or [], processed["corpora"]
+    )
+    if missing:
+        raise ValueError(f"Corpora not in {processed_root}: {', '.join(missing)}")
+
+    return _run_analysis(
+        root,
+        "types",
+        processed_root,
+        DEFAULT_TYPES_OUTPUT_DIR,
+        *(f"--corpus={name}" for name in corpora or []),
+        *(f"--category={name}" for name in categories or []),
+    )
+
+
+def _run_analysis(root, mode, source_dir, output_name, *options):
+    """Use the CLI runner, which lists every generated file in its result JSON."""
+    output_dir = os.path.join(root, output_name)
+    result_file = os.path.join(root, f"{mode}_result.json")
+    run_analysis(
+        [
+            mode,
+            f"--processed-root={source_dir}",
+            f"--output-dir={output_dir}",
+            f"--result-file={result_file}",
+            *options,
+        ]
+    )
+    return {"output_dir": output_dir, "result_file": result_file}

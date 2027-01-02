@@ -4,6 +4,7 @@ from src.data_io.corpus_selection import (
     require_corpus_data_root,
 )
 from src.data_io.data_formatter import DataFormatter
+from src.data_io.reader import metadata_for_analysis
 
 
 def process_data_with_formatter(corpus_data):
@@ -41,7 +42,7 @@ def process_data_with_formatter(corpus_data):
                 ) = formatter.format_cha_data_from(file_path)
 
                 processed_file = {
-                    "metadata": file["metadata"].copy(),
+                    "metadata": metadata_for_analysis(file, formatter.reader),
                     "children_data": children_data,
                     "other_children_data": other_children_data,
                     "adults_data": adults_data,

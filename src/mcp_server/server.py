@@ -55,6 +55,21 @@ def build_server():
         with _pipeline_step():
             return mcp_pipeline.download_iconicity_ratings(project_root, force)
 
+    @server.tool()
+    def download_corpora(
+        project_root: str = ".",
+        corpora: list[str] | None = None,
+        force: bool = False,
+    ) -> dict[str, Any]:
+        """Download TalkBank corpora into Corpora/. Omit corpora to download all of them.
+
+        Credentials come only from CHILDCONICITY_TALKBANK_USER and
+        CHILDCONICITY_TALKBANK_PASSWORD in the server environment. Needs Chrome.
+        Existing corpora are kept unless force is true.
+        """
+        with _pipeline_step():
+            return mcp_pipeline.download_corpora(project_root, corpora, force)
+
     return server
 
 

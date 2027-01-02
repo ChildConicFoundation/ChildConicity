@@ -106,3 +106,65 @@ def test_existing_ratings_are_kept_without_force(tmp_path):
 
     assert result.structured_content["downloaded"] is False
     assert ratings.read_text(encoding="utf-8") == "mine"
+
+
+@pytest.fixture
+def talkbank_credentials(monkeypatch):
+    monkeypatch.setenv("CHILDCONICITY_TALKBANK_USER", "me@example.com")
+    monkeypatch.setenv("CHILDCONICITY_TALKBANK_PASSWORD", "secret")
+
+
+def test_download_corpora_reads_credentials_from_the_environment(
+    tmp_path, monkeypatch, talkbank_credentials
+):
+    calls = []
+
+    def fake_run(**kwargs):
+        calls.append(kwargs)
+        print("  [Bloom] ERROR: too slow")
+        return ["Bloom"]
+
+    monkeypatch.setattr(mcp_pipeline, "run_corpora_download", fake_run)
+
+    result = call_tool(
+        "download_corpora", project_root=str(tmp_path), corpora=["Brent", "Bloom"]
+    )
+
+    assert result.structured_content == {
+        "output_dir": str(tmp_path / "Corpora"),
+        "not_downloaded": ["Bloom"],
+    }
+    assert calls == [
+        {
+            "email": "me@example.com",
+            "password": "secret",
+            "corpora_filter": ["Brent", "Bloom"],
+            "output_dir": str(tmp_path / "Corpora"),
+            "force": False,
+        }
+    ]
+
+
+def test_download_corpora_without_credentials_names_the_variables(
+    tmp_path, monkeypatch
+):
+    monkeypatch.delenv("CHILDCONICITY_TALKBANK_USER", raising=False)
+    monkeypatch.delenv("CHILDCONICITY_TALKBANK_PASSWORD", raising=False)
+
+    message = error_text(call_tool("download_corpora", project_root=str(tmp_path)))
+
+    assert "CHILDCONICITY_TALKBANK_USER" in message
+    assert "CHILDCONICITY_TALKBANK_PASSWORD" in message
+
+
+def test_rejected_talkbank_login_is_an_error(
+    tmp_path, monkeypatch, talkbank_credentials
+):
+    def reject(*args, **kwargs):
+        raise PermissionError("Authentication error: wrong password")
+
+    monkeypatch.setattr("src.cli.download_corpora.login_and_get_cookies", reject)
+
+    message = error_text(call_tool("download_corpora", project_root=str(tmp_path)))
+
+    assert "Authentication error: wrong password" in message

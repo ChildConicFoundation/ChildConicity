@@ -102,6 +102,7 @@ def main(argv=None):
             type_count_mode=args.type_count_mode,
         )
     else:
+        # tokens is currently considered deprecated; the GUI does not offer it.
         result = run_tokens_analysis(
             processed_root,
             selected_corpora=args.selected_corpora,

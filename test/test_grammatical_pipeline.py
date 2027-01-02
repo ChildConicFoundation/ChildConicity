@@ -5,6 +5,9 @@ from pathlib import Path
 from src.data_io.grammatical_formatter import GrammaticalDataFormatter
 from src.data_io.grammatical_corpus_processing import (
     collect_grammatical_categories,
+    group_grammatical_corpus_by_age,
+    group_grammatical_quarter,
+    index_grammatical_transcripts,
     process_grammatical_data_with_formatter,
     run_grammatical_pipeline,
 )
@@ -281,22 +284,127 @@ def test_run_grammatical_pipeline_exports_filtered_data(tmp_path):
         grammatical_categories=["noun"],
     )
 
-    processed_file = result["processed_data"]["Corpora_modified"]["Post"]["Lew"][
-        "files"
-    ][0]
+    grouped_quarter = result["grouped_data"]["01Y02Q"]
+    children_raw_json = Path(result["outputs"]["children"]["Raw"]["01Y02Q"]["json"])
+    adults_raw_json = Path(result["outputs"]["adults"]["Raw"]["01Y02Q"]["json"])
+    children_payload = json.loads(children_raw_json.read_text(encoding="utf-8"))
+    adults_payload = json.loads(adults_raw_json.read_text(encoding="utf-8"))
     word_count_json = Path(
         result["outputs"]["children"]["WordCount"]["01Y02Q"]["json"]
     )
     word_count_payload = json.loads(word_count_json.read_text(encoding="utf-8"))
 
-    assert len(processed_file["children_data"]) == 1
-    assert len(processed_file["other_children_data"]) == 0
-    assert len(processed_file["adults_data"]) == 1
-    assert "01Y02Q" in result["grouped_data"]
+    assert grouped_quarter["children_data"] == {}
+    assert grouped_quarter["other_children_data"] == {}
+    assert grouped_quarter["adults_data"] == {}
+    assert children_payload["total_rows"] == 1
+    assert adults_payload["total_rows"] == 1
+    assert "processed_data" not in result
     assert "Raw" in result["outputs"]["children"]
     assert word_count_payload["MLU_index"] == 2.0
     assert word_count_payload["mlu_morpheme_count"] == 2
     assert word_count_payload["mlu_utterance_count"] == 1
+
+
+def test_streaming_group_matches_process_then_group(tmp_path):
+    file_path = tmp_path / "sample_stream.cha"
+    file_path.write_text(
+        """
+@UTF8
+@Languages:\teng
+@ChildAge: 1 years 06 months 00 days
+@ChildName: Kid
+*MOT:\tpull ball up ! \x15131_1537\x15
+%mor:\tverb|pull-Fin-Imp-S noun|ball adp|up !
+*CHI:\tball up . \x15131_1537\x15
+%mor:\tnoun|ball adp|up .
+""".strip(),
+        encoding="utf-8",
+    )
+
+    corpus_data = {
+        "Corpora_modified": {
+            "Post": {
+                "Lew": {
+                    "files": [
+                        {
+                            "metadata": {
+                                "file_path": str(file_path),
+                                "child_age": "1 years 06 months 00 days",
+                                "child_name": "Kid",
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    }
+
+    processed_data = process_grammatical_data_with_formatter(
+        corpus_data, grammatical_categories=["noun"]
+    )
+    grouped_from_tree = group_data_by_age(processed_data, release_source=True)
+    grouped_from_stream = group_grammatical_corpus_by_age(
+        corpus_data, grammatical_categories=["noun"]
+    )
+
+    assert grouped_from_stream["01Y02Q"]["children_data"] == grouped_from_tree[
+        "01Y02Q"
+    ]["children_data"]
+    assert grouped_from_stream["01Y02Q"]["adults_data"] == grouped_from_tree[
+        "01Y02Q"
+    ]["adults_data"]
+    assert grouped_from_stream["01Y02Q"]["mlu_stats"] == grouped_from_tree["01Y02Q"][
+        "mlu_stats"
+    ]
+
+
+def test_group_grammatical_quarter_keeps_only_the_requested_quarter(tmp_path):
+    first_path = tmp_path / "first.cha"
+    second_path = tmp_path / "second.cha"
+    first_path.write_text(
+        """
+@UTF8
+@Languages:\teng
+@ChildAge: 1 years 06 months 00 days
+@ChildName: Kid
+*CHI:\tball . \x15131_1537\x15
+%mor:\tnoun|ball .
+""".strip(),
+        encoding="utf-8",
+    )
+    second_path.write_text(
+        """
+@UTF8
+@Languages:\teng
+@ChildAge: 2 years 01 months 00 days
+@ChildName: Kid
+*CHI:\tdoggie . \x15131_1537\x15
+%mor:\tnoun|doggie .
+""".strip(),
+        encoding="utf-8",
+    )
+
+    corpus_data = {
+        "Corpora_modified": {
+            "Post": {
+                "Lew": {
+                    "files": [
+                        {"metadata": {"file_path": str(first_path)}},
+                        {"metadata": {"file_path": str(second_path)}},
+                    ]
+                }
+            }
+        }
+    }
+
+    indexed_files, quarters = index_grammatical_transcripts(corpus_data)
+    grouped = group_grammatical_quarter(indexed_files, "01Y02Q")
+
+    assert quarters == ["01Y02Q", "02Y01Q"]
+    assert list(grouped) == ["01Y02Q"]
+    assert grouped["01Y02Q"]["children_data"]["1"]["lemma"] == "ball"
+    assert "02Y01Q" not in grouped
 
 
 def test_grammatical_exporter_exports_grouped_rows(tmp_path):
@@ -365,7 +473,10 @@ def test_grammatical_exporter_exports_grouped_rows(tmp_path):
     grouped = group_data_by_age(processed_data)
     outputs = GrammaticalCategoriesExporter(
         output_dir=str(tmp_path / "quarterly_grammatical_categories")
-    ).export(grouped)
+    ).export(grouped, release_quarters=True)
+
+    assert grouped["01Y02Q"]["children_data"] == {}
+    assert grouped["01Y02Q"]["adults_data"] == {}
 
     adults_json = Path(outputs["adults"]["Raw"]["01Y02Q"]["json"])
     adults_csv = Path(outputs["adults"]["Raw"]["01Y02Q"]["csv"])

@@ -1,5 +1,14 @@
-from src.corpus_normalizers.child_subdir_normalizer import process_directory as _process
+from src.corpus_normalizers.child_subdir_normalizer import (
+    extract_age as _extract_age,
+    process_directory as _process_directory,
+)
+
+CORPUS_NAME = "Brown"
+
+
+def extract_age(file_path):
+    return _extract_age(file_path, CORPUS_NAME)
 
 
 def process_directory(source_dir, target_dir):
-    _process(source_dir, target_dir, "Brown")
+    return _process_directory(source_dir, target_dir, CORPUS_NAME)

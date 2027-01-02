@@ -1,12 +1,16 @@
 import pytest
 
+from src.corpus_normalizers.normalizer import SUPPORTED_CORPORA
 from src.data_io.corpus_selection import (
     CORPUS_DATA_ROOT_KEY,
     TARGET_CORPORA,
+    corpora_shown_in_gui,
     discover_available_corpora,
     filter_corpus_data,
+    is_unselectable_corpus,
     require_corpus_data_root,
 )
+from src.data_io.unavailable_corpora import UNSELECTABLE_CORPORA
 
 
 def test_discover_available_corpora_lists_only_directories(tmp_path):
@@ -58,6 +62,18 @@ def test_filter_corpus_data_rejects_custom_root_key():
         filter_corpus_data(corpus_data, ["Post"])
 
 
-def test_target_corpora_include_bates_and_providence():
+def test_target_corpora_match_the_supported_normalizers():
+    assert TARGET_CORPORA == SUPPORTED_CORPORA
     assert "Bates" in TARGET_CORPORA
     assert "Providence" in TARGET_CORPORA
+    assert "Weist" in TARGET_CORPORA
+
+
+def test_undownloadable_corpora_stay_visible_but_unselectable():
+    assert UNSELECTABLE_CORPORA == ("Lego",)
+    assert is_unselectable_corpus("Lego")
+    assert is_unselectable_corpus("lego")
+    assert not is_unselectable_corpus("Brent")
+    assert "Lego" not in TARGET_CORPORA
+    assert corpora_shown_in_gui()[-1] == "Lego"
+    assert set(corpora_shown_in_gui()) == set(TARGET_CORPORA) | {"Lego"}

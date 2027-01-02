@@ -57,9 +57,7 @@ In the main window:
 3. Click `Initialize corpora` to transform the original corpora into the format used by the analyses.
 4. Click `Show initialized corpora` to load the list of available corpora.
 5. Select `All corpora` or choose specific corpora.
-6. Choose a mode:
-   - `Tokens`: analysis of iconic and non-iconic words by quarter.
-   - `Types`: grammatical category analysis.
+6. The analysis mode is `Types` (grammatical categories). `Tokens` is deprecated and is not selectable in the GUI. The tokens script remains available from the command line.
 7. Click `Run analysis` to export data or `Generate plots` to create visualizations.
 8. For `Rated`, run `Types` first; then use the iconicity export section to generate `WordCount` with ratings and `LemaCount`.
 
@@ -147,7 +145,7 @@ python3 src/gui_analysis_runner.py rated --processed-root quarterly_grammatical_
 
 Modes:
 
-- `tokens`: iconic and non-iconic word counts by quarter.
+- `tokens`: currently considered deprecated, and not selectable in the GUI. The command still runs iconic and non-iconic word counts by quarter.
 - `types`: grammatical category export. Required before `rated`.
 - `rated`: enriches the `types` output with iconicity ratings (`WordCount` with ratings and `LemaCount`).
 
@@ -267,6 +265,18 @@ The script:
 - Generates an HTML coverage report.
 - Checks that coverage is above 80%.
 - Saves the report in `coverage_report/htmlcov/`.
+
+GUI workflow tests (`test/test_gui_workflow.py`) open the Tkinter window and walk a manual session: type paths, press buttons, switch language, and wait until the window is idle. The heavy analysis process is replaced so the test checks the window and the command it builds. With a display:
+
+```bash
+python3 -m pytest test/test_gui_workflow.py -v
+```
+
+Without a display:
+
+```bash
+xvfb-run -a python3 -m pytest test/test_gui_workflow.py -v
+```
 
 The GitHub Actions pipeline runs the tests and publishes the `coverage-report` artifact with the coverage report.
 

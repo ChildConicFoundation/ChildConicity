@@ -3,17 +3,19 @@ import shutil
 import re
 from pathlib import Path
 
+MORE_SESSIONS_FOLDER = '00more'
+
 def extract_age(file_path):
     with open(file_path, 'r', encoding='utf-8') as f:
         content = f.read()
         # Search for the line containing the child age
-        match = re.search(r'@ID:\s*eng\|NewEngland\|CHI\|(\d+;\d+\.\d+)\|', content)
+        match = re.search(r'@ID:\s*eng\|NewEngland\|CHI\|(\d+;\d+\.\d*)\|', content)
         if match:
             age_str = match.group(1)
-            # Convert the 1;06.26 format to years, months, and days
+            # Convert the 1;06.26 or 2;08. format to years, months, and days
             years, rest = age_str.split(';')
             months, days = rest.split('.')
-            return f"{years} years {months} months {days} days"
+            return f"{years} years {months} months {days or '00'} days"
     return None
 
 def modify_cha_file(file_path, child_name, age):
@@ -76,6 +78,44 @@ def process_directory(source_dir, target_dir):
                     modify_cha_file(target_file, target_folder, age)
                 
                 print(f'Copied and modified {source_file} to {target_file}')
+
+        more_dir = os.path.join(subdir_path, MORE_SESSIONS_FOLDER)
+        if os.path.isdir(more_dir):
+            _process_more_sessions(more_dir, subdir, target_dir)
+
+
+def _folder_age(age_folder):
+    months = int(age_folder)
+    return f"{months // 12} years {months % 12:02d} months 00 days"
+
+
+def _has_child_speaker(file_path):
+    with open(file_path, 'r', encoding='utf-8') as f:
+        return re.search(r'@ID:\s*[^|\n]*\|NewEngland\|CHI\|', f.read()) is not None
+
+
+def _process_more_sessions(more_dir, age_folder, target_dir):
+    """Copies the extra sessions in 00more, which carry no age, dated by their age folder."""
+    age = _folder_age(age_folder)
+
+    for file in sorted(os.listdir(more_dir)):
+        if not file.endswith('.cha'):
+            continue
+
+        stem = os.path.splitext(file)[0]
+        target_num = int(re.match(r'\d+', stem).group())
+        target_folder = f'Target{target_num:02d}'
+        folder_path = os.path.join(target_dir, target_folder)
+        os.makedirs(folder_path, exist_ok=True)
+
+        source_file = os.path.join(more_dir, file)
+        target_file = os.path.join(folder_path, f'{age_folder}_more_{stem}.cha')
+        shutil.copy2(source_file, target_file)
+
+        # Sessions without a CHI speaker stay unstamped, so age-based analysis skips them.
+        if _has_child_speaker(source_file):
+            modify_cha_file(target_file, target_folder, age)
+        print(f'Copied and modified {source_file} to {target_file}')
 
 def main():
     """Main function that runs the reorganization process."""

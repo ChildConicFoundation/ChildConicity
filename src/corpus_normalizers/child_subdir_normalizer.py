@@ -11,7 +11,7 @@ def extract_age(file_path, corpus_name):
 
         # Accepts complete ages (1;06.26) or ages without an explicit day (2;01.)
         match = re.search(
-            rf"@ID:\s*eng\|{re.escape(corpus_name)}\|CHI\|(\d+);(\d+)\.(\d*)\|",
+            rf"@ID:\s*[^|\n]*\|{re.escape(corpus_name)}\|CHI\|(\d+);(\d+)\.(\d*)\|",
             content,
         )
         if match:
@@ -75,3 +75,59 @@ def process_directory(source_dir, target_dir, corpus_name):
                 modify_cha_file(target_file, subdir, age)
 
             print(f"Copied and modified {source_file} to {target_file}")
+
+
+def process_single_child_directory(
+    source_dir,
+    target_dir,
+    corpus_name,
+    child_name,
+    prefixed_subdirs=(),
+):
+    """Processes flat .cha files that all belong to one child.
+
+    ``prefixed_subdirs`` are optional folders next to the root transcripts
+    (for example Braunwald ``0diary``). Their files are kept with
+    ``{subdir}_{filename}`` so they do not overwrite a root session of the
+    same name.
+    """
+    os.makedirs(target_dir, exist_ok=True)
+
+    target_subdir = os.path.join(target_dir, child_name)
+    os.makedirs(target_subdir, exist_ok=True)
+
+    _copy_cha_files(
+        source_dir,
+        target_subdir,
+        corpus_name,
+        child_name,
+        name_prefix="",
+    )
+
+    for subdir in prefixed_subdirs:
+        subdir_path = os.path.join(source_dir, subdir)
+        if not os.path.isdir(subdir_path):
+            continue
+        _copy_cha_files(
+            subdir_path,
+            target_subdir,
+            corpus_name,
+            child_name,
+            name_prefix=f"{subdir}_",
+        )
+
+
+def _copy_cha_files(source_dir, target_subdir, corpus_name, child_name, name_prefix):
+    for file_name in sorted(os.listdir(source_dir)):
+        if not file_name.endswith(".cha"):
+            continue
+
+        source_file = os.path.join(source_dir, file_name)
+        target_file = os.path.join(target_subdir, f"{name_prefix}{file_name}")
+        shutil.copy2(source_file, target_file)
+
+        age = extract_age(source_file, corpus_name)
+        if age:
+            modify_cha_file(target_file, child_name, age)
+
+        print(f"Copied and modified {source_file} to {target_file}")

@@ -217,4 +217,11 @@ class BrendManipulator:
                     new_lines.append(f'@ChildName: {child_name}')
                     name_added = True
         
-        return '\n'.join(new_lines) 
+        return '\n'.join(new_lines)
+
+
+def process_directory(source_dir, target_dir):
+    manipulator = BrendManipulator()
+    manipulator.base_dir = source_dir
+    manipulator.output_dir = target_dir
+    manipulator.process_directory()

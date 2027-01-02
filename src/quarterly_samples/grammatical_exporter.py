@@ -1,4 +1,5 @@
 import csv
+import gc
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -12,14 +13,32 @@ class GrammaticalCategoriesExporter:
     def __init__(self, output_dir="quarterly_grammatical_categories"):
         self.output_dir = Path(output_dir)
 
-    def export(self, grouped_data):
-        outputs = {
+    def export(self, grouped_data, release_quarters=False):
+        self.begin_export()
+        for quarter, quarter_data in sorted(grouped_data.items()):
+            self.export_quarter(
+                quarter,
+                quarter_data,
+                release_quarter=release_quarters,
+            )
+        return self.finish_export()
+
+    def begin_export(self):
+        self._speaker_groups = ("adults", "children", "other_children")
+        self._outputs = {
             "adults": {"Raw": {}, "WordCount": {}},
             "children": {"Raw": {}, "WordCount": {}},
             "other_children": {"Raw": {}, "WordCount": {}},
         }
+        self._export_dirs = {}
+        self._raw_summary_rows = {
+            speaker_group: [] for speaker_group in self._speaker_groups
+        }
+        self._word_count_summary_rows = {
+            speaker_group: [] for speaker_group in self._speaker_groups
+        }
 
-        for speaker_group in ("adults", "children", "other_children"):
+        for speaker_group in self._speaker_groups:
             group_dir = self.output_dir / speaker_group
             group_dir.mkdir(parents=True, exist_ok=True)
             self._clear_previous_exports(group_dir)
@@ -27,96 +46,140 @@ class GrammaticalCategoriesExporter:
             word_count_dir = group_dir / "WordCount"
             raw_dir.mkdir(parents=True, exist_ok=True)
             word_count_dir.mkdir(parents=True, exist_ok=True)
-            raw_summary_rows = []
-            word_count_summary_rows = []
+            self._export_dirs[speaker_group] = {
+                "raw": raw_dir,
+                "word_count": word_count_dir,
+            }
 
-            for quarter, quarter_data in sorted(grouped_data.items()):
-                data_key = f"{speaker_group}_data"
-                rows = self._build_rows(
-                    quarter,
-                    speaker_group,
-                    quarter_data.get(data_key, {}),
-                )
-                mlu_payload = self._build_mlu_payload(quarter_data, speaker_group)
-                payload = {
-                    "quarter": quarter,
-                    "speaker_group": speaker_group,
-                    "total_rows": len(rows),
-                    **mlu_payload,
-                    "rows": rows,
-                }
+    def export_quarter(self, quarter, quarter_data, release_quarter=False):
+        from src.quarterly_samples.grouping import release_grouped_quarter_rows
 
-                json_path = raw_dir / f"{quarter}.json"
-                csv_path = raw_dir / f"{quarter}.csv"
-                additional_data_path = raw_dir / f"{quarter}_additional_data.csv"
-                self._write_json(json_path, payload)
-                self._write_csv(csv_path, rows)
-                self._write_additional_data_csv(additional_data_path, payload)
+        for speaker_group in self._speaker_groups:
+            self._export_quarter_speaker_group(
+                quarter,
+                quarter_data,
+                speaker_group,
+                self._export_dirs[speaker_group],
+                self._outputs,
+                self._raw_summary_rows[speaker_group],
+                self._word_count_summary_rows[speaker_group],
+            )
+            if release_quarter:
+                entries = quarter_data.get(f"{speaker_group}_data")
+                if isinstance(entries, dict):
+                    entries.clear()
 
-                outputs[speaker_group]["Raw"][quarter] = {
-                    "json": str(json_path),
-                    "csv": str(csv_path),
-                    "additional_data_csv": str(additional_data_path),
-                }
-                raw_summary_rows.append(
-                    {
-                        "quarter": quarter,
-                        "speaker_group": speaker_group,
-                        "total_rows": len(rows),
-                        **mlu_payload,
-                    }
-                )
+        if release_quarter:
+            release_grouped_quarter_rows(quarter_data)
+            gc.collect()
 
-                word_count_payload = self.build_word_count_payload_from_json(json_path)
-                word_count_json_path = word_count_dir / f"{quarter}.json"
-                word_count_csv_path = word_count_dir / f"{quarter}.csv"
-                word_count_additional_data_path = (
-                    word_count_dir / f"{quarter}_additional_data.csv"
-                )
-                self._write_json(word_count_json_path, word_count_payload)
-                self._write_word_count_csv(
-                    word_count_csv_path, word_count_payload["lemma_entries"]
-                )
-                self._write_additional_data_csv(
-                    word_count_additional_data_path, word_count_payload
-                )
-
-                outputs[speaker_group]["WordCount"][quarter] = {
-                    "json": str(word_count_json_path),
-                    "csv": str(word_count_csv_path),
-                    "additional_data_csv": str(word_count_additional_data_path),
-                }
-                word_count_summary_rows.append(
-                    {
-                        "quarter": quarter,
-                        "speaker_group": speaker_group,
-                        "unique_lemma_entries": word_count_payload[
-                            "total_lemma_entries"
-                        ],
-                        "total_occurrences": word_count_payload["total_occurrences"],
-                        "MLU_index": word_count_payload["MLU_index"],
-                        "mlu_morpheme_count": word_count_payload[
-                            "mlu_morpheme_count"
-                        ],
-                        "mlu_utterance_count": word_count_payload[
-                            "mlu_utterance_count"
-                        ],
-                    }
-                )
-
+    def finish_export(self):
+        for speaker_group in self._speaker_groups:
+            raw_dir = self._export_dirs[speaker_group]["raw"]
+            word_count_dir = self._export_dirs[speaker_group]["word_count"]
             raw_summary_path = raw_dir / "summary.csv"
-            self._write_summary_csv(raw_summary_path, raw_summary_rows)
-            outputs[speaker_group]["Raw"]["summary"] = str(raw_summary_path)
+            self._write_summary_csv(
+                raw_summary_path, self._raw_summary_rows[speaker_group]
+            )
+            self._outputs[speaker_group]["Raw"]["summary"] = str(raw_summary_path)
 
             word_count_summary_path = word_count_dir / "summary.csv"
             self._write_word_count_summary_csv(
-                word_count_summary_path, word_count_summary_rows
+                word_count_summary_path,
+                self._word_count_summary_rows[speaker_group],
             )
-            outputs[speaker_group]["WordCount"]["summary"] = str(
+            self._outputs[speaker_group]["WordCount"]["summary"] = str(
                 word_count_summary_path
             )
 
-        return outputs
+        return self._outputs
+
+    def _export_quarter_speaker_group(
+        self,
+        quarter,
+        quarter_data,
+        speaker_group,
+        export_dirs,
+        outputs,
+        raw_summary_rows,
+        word_count_summary_rows,
+    ):
+        data_key = f"{speaker_group}_data"
+        rows = self._build_rows(
+            quarter,
+            speaker_group,
+            quarter_data.get(data_key, {}),
+        )
+        mlu_payload = self._build_mlu_payload(quarter_data, speaker_group)
+        payload = {
+            "quarter": quarter,
+            "speaker_group": speaker_group,
+            "total_rows": len(rows),
+            **mlu_payload,
+            "rows": rows,
+        }
+
+        raw_dir = export_dirs["raw"]
+        word_count_dir = export_dirs["word_count"]
+        json_path = raw_dir / f"{quarter}.json"
+        csv_path = raw_dir / f"{quarter}.csv"
+        additional_data_path = raw_dir / f"{quarter}_additional_data.csv"
+        self._write_json(json_path, payload)
+        self._write_csv(csv_path, rows)
+        self._write_additional_data_csv(additional_data_path, payload)
+
+        outputs[speaker_group]["Raw"][quarter] = {
+            "json": str(json_path),
+            "csv": str(csv_path),
+            "additional_data_csv": str(additional_data_path),
+        }
+        raw_summary_rows.append(
+            {
+                "quarter": quarter,
+                "speaker_group": speaker_group,
+                "total_rows": len(rows),
+                **mlu_payload,
+            }
+        )
+
+        word_count_payload = self.build_word_count_payload(payload)
+        del rows
+        del payload
+        word_count_json_path = word_count_dir / f"{quarter}.json"
+        word_count_csv_path = word_count_dir / f"{quarter}.csv"
+        word_count_additional_data_path = (
+            word_count_dir / f"{quarter}_additional_data.csv"
+        )
+        self._write_json(word_count_json_path, word_count_payload)
+        self._write_word_count_csv(
+            word_count_csv_path, word_count_payload["lemma_entries"]
+        )
+        self._write_additional_data_csv(
+            word_count_additional_data_path, word_count_payload
+        )
+
+        outputs[speaker_group]["WordCount"][quarter] = {
+            "json": str(word_count_json_path),
+            "csv": str(word_count_csv_path),
+            "additional_data_csv": str(word_count_additional_data_path),
+        }
+        word_count_summary_rows.append(
+            {
+                "quarter": quarter,
+                "speaker_group": speaker_group,
+                "unique_lemma_entries": word_count_payload[
+                    "total_lemma_entries"
+                ],
+                "total_occurrences": word_count_payload["total_occurrences"],
+                "MLU_index": word_count_payload["MLU_index"],
+                "mlu_morpheme_count": word_count_payload[
+                    "mlu_morpheme_count"
+                ],
+                "mlu_utterance_count": word_count_payload[
+                    "mlu_utterance_count"
+                ],
+            }
+        )
 
     def _build_rows(self, quarter, speaker_group, entries):
         rows = []
@@ -158,6 +221,9 @@ class GrammaticalCategoriesExporter:
         with open(json_path, "r", encoding="utf-8") as file:
             payload = json.load(file)
 
+        return self.build_word_count_payload(payload)
+
+    def build_word_count_payload(self, payload):
         counter = Counter()
         child_counters = defaultdict(Counter)
         for row in payload.get("rows", []):

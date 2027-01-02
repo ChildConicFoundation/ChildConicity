@@ -57,9 +57,7 @@ En la ventana principal:
 3. Pulsa `Initialize corpora` para transformar los corpus originales al formato que usan los análisis.
 4. Pulsa `Show initialized corpora` para cargar la lista de corpus disponibles.
 5. Selecciona `All corpora` o marca corpus concretos.
-6. Elige el modo:
-   - `Tokens`: análisis de palabras icónicas y no icónicas por trimestre.
-   - `Types`: análisis por categorías gramaticales.
+6. El modo de análisis es `Types` (categorías gramaticales). `Tokens` está deprecated y no se puede seleccionar en la GUI. El script de tokens sigue disponible desde la línea de comandos.
 7. Pulsa `Run analysis` para exportar datos o `Generate plots` para crear las visualizaciones.
 8. Para `Rated`, primero ejecuta `Types`; después usa la sección de exportación con iconicidad para generar `WordCount` con ratings y `LemaCount`.
 
@@ -147,7 +145,7 @@ python3 src/gui_analysis_runner.py rated --processed-root quarterly_grammatical_
 
 Modos:
 
-- `tokens`: conteo de palabras icónicas y no icónicas por trimestre.
+- `tokens`: actualmente se considera deprecated y no se puede seleccionar en la GUI. El comando sigue haciendo el conteo de palabras icónicas y no icónicas por trimestre.
 - `types`: exportación por categorías gramaticales. Es obligatorio antes de `rated`.
 - `rated`: enriquece la salida de `types` con ratings de iconicidad (`WordCount` con ratings y `LemaCount`).
 
@@ -267,6 +265,18 @@ El script:
 - Genera un informe de cobertura HTML.
 - Verifica que la cobertura sea mayor al 80%.
 - Guarda el informe en `coverage_report/htmlcov/`.
+
+Las pruebas de flujo de la GUI (`test/test_gui_workflow.py`) abren la ventana de Tkinter y recorren una sesión manual: escribir rutas, pulsar botones, cambiar de idioma y esperar a que la ventana quede libre. El proceso de análisis pesado se sustituye para comprobar la ventana y el comando que construye. Con pantalla:
+
+```bash
+python3 -m pytest test/test_gui_workflow.py -v
+```
+
+Sin pantalla:
+
+```bash
+xvfb-run -a python3 -m pytest test/test_gui_workflow.py -v
+```
 
 El pipeline de GitHub Actions ejecuta las pruebas y publica el artefacto `coverage-report` con el informe de cobertura.
 

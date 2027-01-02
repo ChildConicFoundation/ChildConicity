@@ -8,6 +8,7 @@ pytest.importorskip("mcp", reason="needs the optional mcp extra")
 
 from mcp import Client, StdioServerParameters, stdio_client
 
+from src.mcp_server import mcp_pipeline
 from src.mcp_server.server import build_server
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -70,3 +71,38 @@ def test_missing_folders_are_named_in_the_error(tmp_path):
     assert f"Project root not found: {missing_root}" in error_text(
         call_tool("list_corpora", project_root=str(missing_root))
     )
+
+
+def test_download_iconicity_ratings_uses_the_existing_downloader(
+    tmp_path, monkeypatch, capsys
+):
+    calls = []
+
+    def fake_download(**kwargs):
+        calls.append(kwargs)
+        print("downloading ratings")
+        return True
+
+    monkeypatch.setattr(mcp_pipeline, "run_ratings_download", fake_download)
+    path = str(tmp_path / "iconicity_ratings" / "iconicity_ratings_cleaned.csv")
+
+    result = call_tool(
+        "download_iconicity_ratings", project_root=str(tmp_path), force=True
+    )
+
+    assert result.structured_content == {"path": path, "downloaded": True}
+    assert calls == [{"output_path": path, "force": True}]
+    captured = capsys.readouterr()
+    assert "downloading ratings" not in captured.out
+    assert "downloading ratings" in captured.err
+
+
+def test_existing_ratings_are_kept_without_force(tmp_path):
+    ratings = tmp_path / "iconicity_ratings" / "iconicity_ratings_cleaned.csv"
+    ratings.parent.mkdir()
+    ratings.write_text("mine", encoding="utf-8")
+
+    result = call_tool("download_iconicity_ratings", project_root=str(tmp_path))
+
+    assert result.structured_content["downloaded"] is False
+    assert ratings.read_text(encoding="utf-8") == "mine"

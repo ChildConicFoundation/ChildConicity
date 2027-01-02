@@ -1,6 +1,8 @@
 """ChildConicity MCP server."""
 
-from contextlib import contextmanager
+import sys
+import threading
+from contextlib import contextmanager, redirect_stdout
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
@@ -8,6 +10,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from src.mcp_server import mcp_pipeline
 from src.mcp_server.mcp_preconditions import check_preconditions as run_precondition_checks
+
+_STEP_LOCK = threading.Lock()
 
 
 @contextmanager
@@ -17,6 +21,16 @@ def _readable_errors():
         yield
     except Exception as exc:
         raise ToolError(f"{type(exc).__name__}: {exc}") from exc
+
+
+@contextmanager
+def _pipeline_step():
+    """Run one writing step at a time, with its progress on stderr.
+
+    Over stdio, stdout carries the protocol, and the pipeline reports with print().
+    """
+    with _readable_errors(), _STEP_LOCK, redirect_stdout(sys.stderr):
+        yield
 
 
 def build_server():
@@ -32,6 +46,14 @@ def build_server():
         """List the normalized corpora in Corpora_modified/ that an analysis can use."""
         with _readable_errors():
             return mcp_pipeline.list_corpora(project_root)
+
+    @server.tool()
+    def download_iconicity_ratings(
+        project_root: str = ".", force: bool = False
+    ) -> dict[str, Any]:
+        """Download the iconicity ratings CSV from OSF. An existing file is kept unless force is true."""
+        with _pipeline_step():
+            return mcp_pipeline.download_iconicity_ratings(project_root, force)
 
     return server
 
